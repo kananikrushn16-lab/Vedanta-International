@@ -331,7 +331,10 @@ export function startServer(port = config.port) {
   return server;
 }
 
-const isMain = process.argv[1] && process.argv[1].endsWith('server.js');
+const isMain =
+  (process.argv[1] && process.argv[1].endsWith('server.js')) ||
+  (process.argv[1] && /lsnode|passenger/i.test(process.argv[1])) ||
+  (process.env.NODE_ENV === 'production' && !process.env.DISABLE_AUTO_START);
 if (isMain) {
   startServer();
 }
