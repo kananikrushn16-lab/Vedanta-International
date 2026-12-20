@@ -23,14 +23,15 @@ The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `
 - **Root Directory:** `.` (project root containing `package.json`, `backend/`, `frontend/`, `reference-site/`, `integration/`, `deploy/`).
 
 ### 2. Build & Start Commands in Hostinger
-- **Install:** Hostinger runs `npm install` at the root, which automatically triggers `postinstall`:
-  - `npm ci --prefix backend` (uses `backend/package-lock.json`)
-  - `npm ci --prefix frontend --include=dev` (uses `frontend/package-lock.json` and ensures `typescript` and `vite` are installed even when `NODE_ENV=production`)
+- **Package Manager:** Select **`npm`** (do **not** use `bun`).
+- **Install:** Hostinger runs `npm install` / `npm ci` at the root, which automatically triggers `postinstall`:
+  - `cd backend && npm ci` (uses `backend/package-lock.json`)
+  - `cd frontend && npm ci --include=dev` (uses `frontend/package-lock.json` and ensures `typescript` and `vite` are installed even when `NODE_ENV=production`)
 - **Build Command:**
   ```bash
   npm run build
   ```
-  *(Runs `npm run --prefix frontend build` → `tsc && vite build` to generate `frontend/dist/`. If Hostinger runs with `--ignore-scripts`, use `npm run hostinger:build` instead to run `install:all` + `build`.)*
+  *(Runs `cd frontend && npm run build` → `tsc && vite build` to generate `frontend/dist/`. If Hostinger runs with `--ignore-scripts`, use `npm run hostinger:build` instead to run `install:all` + `build`.)*
 - **Start Command:**
   ```bash
   npm start

@@ -8,16 +8,16 @@
   },
   "description": "Standalone Admin Panel, Backend & Integration Layer for Vedanta International Website",
   "scripts": {
-    "install:backend": "npm ci --prefix backend",
-    "install:frontend": "npm ci --prefix frontend --include=dev",
+    "install:backend": "cd backend && npm ci",
+    "install:frontend": "cd frontend && npm ci --include=dev",
     "install:all": "npm run install:backend && npm run install:frontend",
     "postinstall": "npm run install:all",
     "hostinger:build": "npm run install:all && npm run build",
     "setup-admin": "node backend/src/db/setupAdmin.js",
     "seed": "node backend/src/db/seed.js",
     "dev:backend": "node --watch backend/src/server.js",
-    "dev:frontend": "npm run --prefix frontend dev",
-    "build": "npm run --prefix frontend build",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
     "start": "node backend/src/server.js",
     "export-bundle": "node integration/export-static-bundle.js"
   }
