@@ -7,7 +7,7 @@ export function buildOrganizationSchema(globalSeo = {}, siteSettings = {}) {
     name: org.name || siteSettings.websiteName || 'Vedanta International',
     url: baseUrl,
     logo: org.logo || `${baseUrl}/${siteSettings.logo || 'assets/images/vedanta-logo.svg'}`,
-    email: org.email || siteSettings.contactEmail || 'export@vedantainternational.com',
+    email: org.email || siteSettings.contactEmail || 'info@vedantainternational.com',
     areaServed: org.areaServed || 'Worldwide',
   };
 }
@@ -45,8 +45,8 @@ export function buildLocalBusinessSchema(localSeo = {}, siteSettings = {}) {
     address: {
       '@type': 'PostalAddress',
       streetAddress: localSeo.address || siteSettings.address || '',
-      addressLocality: localSeo.city || 'Ahmedabad / Mumbai',
-      addressRegion: localSeo.state || 'Gujarat & Maharashtra',
+      addressLocality: localSeo.city || 'Ahmedabad',
+      addressRegion: localSeo.state || 'Gujarat',
       postalCode: localSeo.postalCode || '380001',
       addressCountry: localSeo.country || 'IN',
     },

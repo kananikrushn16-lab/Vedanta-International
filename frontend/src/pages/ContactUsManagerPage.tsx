@@ -77,7 +77,7 @@ export function ContactUsManagerPage({ initialTab }: { initialTab?: 'form' | 'de
     mobileNotificationsEnabled: boolean;
     updatedAt?: string | null;
   }>({
-    receivingEmail: 'export@vedantainternational.com',
+    receivingEmail: 'info@vedantainternational.com',
     receivingMobile: '+91 6355925557',
     emailNotificationsEnabled: true,
     mobileNotificationsEnabled: true,
@@ -1019,7 +1019,7 @@ export function ContactUsManagerPage({ initialTab }: { initialTab?: 'form' | 'de
                   required
                   value={inqSettings.receivingEmail}
                   onChange={(e) => setInqSettings((s) => ({ ...s, receivingEmail: e.target.value }))}
-                  placeholder="export@vedantainternational.com"
+                  placeholder="info@vedantainternational.com"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-sky-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-500">

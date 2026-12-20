@@ -46,7 +46,7 @@ export function InquiriesPage() {
     mobileNotificationsEnabled: boolean;
     updatedAt?: string | null;
   }>({
-    receivingEmail: 'export@vedantainternational.com',
+    receivingEmail: 'info@vedantainternational.com',
     receivingMobile: '+91 6355925557',
     emailNotificationsEnabled: true,
     mobileNotificationsEnabled: true,
@@ -647,7 +647,7 @@ export function InquiriesPage() {
                   required
                   value={settings.receivingEmail}
                   onChange={(e) => setSettings((s) => ({ ...s, receivingEmail: e.target.value }))}
-                  placeholder="export@vedantainternational.com"
+                  placeholder="info@vedantainternational.com"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-sky-500 focus:outline-none"
                 />
               </div>

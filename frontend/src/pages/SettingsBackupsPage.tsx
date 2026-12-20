@@ -36,7 +36,7 @@ export function SettingsBackupsPage() {
     emailNotificationsEnabled: boolean;
     mobileNotificationsEnabled: boolean;
   }>({
-    receivingEmail: 'export@vedantainternational.com',
+    receivingEmail: 'info@vedantainternational.com',
     receivingMobile: '+91 6355925557',
     emailNotificationsEnabled: true,
     mobileNotificationsEnabled: true,
@@ -306,7 +306,7 @@ export function SettingsBackupsPage() {
                   required
                   value={inqSettings.receivingEmail}
                   onChange={(e) => setInqSettings((s) => ({ ...s, receivingEmail: e.target.value }))}
-                  placeholder="export@vedantainternational.com"
+                  placeholder="info@vedantainternational.com"
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
                 />
               </div>

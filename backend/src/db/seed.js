@@ -404,13 +404,13 @@ export function ensureAdvancedSeoSeeds(db) {
   const localDefault = {
     businessName: 'Vedanta International',
     businessType: 'Export / International Trade Company',
-    address: 'Commercial Export Zone, Gujarat & Maharashtra, India',
-    city: 'Ahmedabad / Mumbai',
-    state: 'Gujarat & Maharashtra',
+    address: 'Ahmedabad, Gujarat',
+    city: 'Ahmedabad',
+    state: 'Gujarat',
     postalCode: '380001',
     country: 'India',
     phone: '+91 (Trade Desk Support Line)',
-    email: 'export@vedantainternational.com',
+    email: 'info@vedantainternational.com',
     description: 'Vedanta International is an India-based import and export trading company supplying Indian spices, Basmati & Non-Basmati rice, and pulses worldwide.',
     businessHours: 'Mo-Sa 09:00-18:00',
     logo: 'assets/images/vedanta-logo.svg',
@@ -1487,8 +1487,8 @@ export function seedAll({ force = false } = {}) {
         logoSubText: 'GLOBAL IMPORT & EXPORT',
         logoImage: 'assets/images/vedanta-logo.svg',
         description: 'Vedanta International is an India-based import and export trading company. We connect international buyers with quality Indian products and reliable suppliers.',
-        address: 'Corporate Trade Desk, Gujarat & Maharashtra, India',
-        email: 'export@vedantainternational.com',
+        address: 'Ahmedabad, Gujarat',
+        email: 'info@vedantainternational.com',
         phone: '+91 (Trade Desk Support Line)',
         backgroundColor: '#C8E0F0',
         textColor: '#123D64',
@@ -1539,11 +1539,11 @@ export function seedAll({ force = false } = {}) {
         websiteUrl: 'https://vedantainternational.com',
         logo: 'assets/images/vedanta-logo.svg',
         favicon: 'assets/images/favicon.svg',
-        contactEmail: 'export@vedantainternational.com',
+        contactEmail: 'info@vedantainternational.com',
         secondaryEmail: 'trade@vedantainternational.com',
         phoneNumber: '+91 (Trade Desk Support Line)',
         whatsappNumber: '',
-        address: 'Commercial Export Zone, Gujarat & Maharashtra, India',
+        address: 'Ahmedabad, Gujarat',
         portsOfLoading: 'Mundra Port (INMUN1) • Kandla Port (INIXY1) • Nhava Sheva JNPT (INNSA1)',
         operatingHours: 'Mon – Sat: 09:00 – 18:00 IST',
         timeZone: 'Asia/Kolkata',
@@ -1562,7 +1562,7 @@ export function seedAll({ force = false } = {}) {
           name: 'Vedanta International',
           url: 'https://vedantainternational.com',
           logo: 'https://vedantainternational.com/assets/images/vedanta-logo.svg',
-          email: 'export@vedantainternational.com',
+          email: 'info@vedantainternational.com',
           areaServed: 'Worldwide',
         },
         websiteSchema: {
@@ -1856,7 +1856,7 @@ export function defaultContactPageConfig() {
       subtitle: 'Send us your business requirements and we will get back to you soon.',
       submitButtonText: 'Submit Business Inquiry',
       successMessage: 'Thank you for your business inquiry! Our team has received your requirements and will get back to you soon.',
-      notificationEmail: 'export@vedantainternational.com',
+      notificationEmail: 'info@vedantainternational.com',
       countrySettings: {
         searchable: true,
         autoSelectCallingCode: true,
@@ -1926,7 +1926,7 @@ export function defaultContactPageConfig() {
         email: {
           visible: true,
           title: 'Email Address',
-          value: 'export@vedantainternational.com',
+          value: 'info@vedantainternational.com',
           icon: 'mail',
         },
         phone: {
@@ -1938,7 +1938,7 @@ export function defaultContactPageConfig() {
         address: {
           visible: true,
           title: 'Office Address',
-          value: 'Commercial Export Zone, Gujarat & Maharashtra, India',
+          value: 'Ahmedabad, Gujarat',
           mapUrl: '',
           icon: 'map-pin',
         },
@@ -1966,7 +1966,7 @@ export function defaultCatalogDisplaySettings() {
 
 export function defaultInquirySettings() {
   return {
-    receivingEmail: 'export@vedantainternational.com',
+    receivingEmail: 'info@vedantainternational.com',
     receivingMobile: '+91 6355925557',
     emailNotificationsEnabled: true,
     mobileNotificationsEnabled: true,
@@ -1994,7 +1994,7 @@ export function ensureInquirySettings(db) {
     const wsRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'website_settings'").get();
     if (wsRow?.published_value) {
       const ws = JSON.parse(wsRow.published_value);
-      if (ws.contactEmail && base.receivingEmail === 'export@vedantainternational.com') {
+      if (ws.contactEmail && (base.receivingEmail === 'export@vedantainternational.com' || base.receivingEmail === 'info@vedantainternational.com')) {
         base.receivingEmail = String(ws.contactEmail).trim();
       }
     }
@@ -2086,6 +2086,75 @@ export function ensureFooterMatchesHeaderColor(db) {
     }
   } catch (err) {
     console.warn('[Footer Color Sync Warning]', err?.message || err);
+  }
+}
+
+export function ensureContactDetailsUpdated(db) {
+  const NEW_EMAIL = 'info@vedantainternational.com';
+  const NEW_LOCATION = 'Ahmedabad, Gujarat';
+  const OLD_EMAILS = ['export@vedantainternational.com'];
+  const OLD_LOCATIONS = [
+    'Corporate Trade Desk, Gujarat & Maharashtra, India',
+    'Commercial Export Zone, Gujarat & Maharashtra, India',
+    'Gujarat & Maharashtra, India',
+    'Gujarat & Maharashtra',
+  ];
+
+  const replaceInValue = (val) => {
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (OLD_EMAILS.some((e) => trimmed.toLowerCase() === e)) return NEW_EMAIL;
+      if (OLD_LOCATIONS.some((loc) => trimmed === loc)) return NEW_LOCATION;
+      let next = val;
+      for (const e of OLD_EMAILS) {
+        next = next.replaceAll(e, NEW_EMAIL);
+      }
+      for (const loc of OLD_LOCATIONS) {
+        next = next.replaceAll(loc, NEW_LOCATION);
+      }
+      if (trimmed === 'Ahmedabad / Mumbai') return 'Ahmedabad';
+      return next;
+    }
+    if (Array.isArray(val)) return val.map(replaceInValue);
+    if (val && typeof val === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (k === 'state' && typeof v === 'string' && v.trim() === 'Gujarat & Maharashtra') {
+          out[k] = 'Gujarat';
+        } else {
+          out[k] = replaceInValue(v);
+        }
+      }
+      return out;
+    }
+    return val;
+  };
+
+  try {
+    const now = new Date().toISOString();
+    const keys = ['footer_config', 'website_settings', 'local_seo', 'global_seo', 'contact_page_config', 'inquiry_settings'];
+    const updCfg = db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, updated_at = ? WHERE key = ?');
+    for (const key of keys) {
+      const row = db.prepare('SELECT draft_value, published_value FROM site_configs WHERE key = ?').get(key);
+      if (!row) continue;
+      const nextDraft = JSON.stringify(replaceInValue(JSON.parse(row.draft_value || '{}')));
+      const nextPub = JSON.stringify(replaceInValue(JSON.parse(row.published_value || '{}')));
+      if (nextDraft !== row.draft_value || nextPub !== row.published_value) {
+        updCfg.run(nextDraft, nextPub, now, key);
+      }
+    }
+
+    const pages = db.prepare('SELECT id, draft_sections, published_sections FROM pages').all();
+    const updPage = db.prepare('UPDATE pages SET draft_sections = ?, published_sections = ?, updated_at = ? WHERE id = ?');
+    for (const p of pages) {
+      const nextDraft = JSON.stringify(replaceInValue(JSON.parse(p.draft_sections || '[]')));
+      const nextPub = JSON.stringify(replaceInValue(JSON.parse(p.published_sections || '[]')));
+      if (nextDraft !== p.draft_sections || nextPub !== p.published_sections) {
+        updPage.run(nextDraft, nextPub, now, p.id);
+      }
+    }
+  } catch (err) {
+    console.warn('[Contact Details Sync Warning]', err?.message || err);
   }
 }
 

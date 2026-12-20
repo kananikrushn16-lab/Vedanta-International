@@ -7,6 +7,38 @@ import { exportPublishedIntegrationBundle } from '../utils/bundleExporter.js';
 import { recordChangeHistory } from '../utils/changeHistory.js';
 
 const router = express.Router();
+
+// Public read-only endpoint for published blog articles (prevents 401 console errors on /blog.html)
+router.get('/public', (_req, res) => {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT slug, category, published_data, published_at, created_at FROM blogs WHERE status = 'published' AND published_data IS NOT NULL ORDER BY COALESCE(published_at, created_at) DESC")
+    .all();
+
+  const blogs = rows
+    .map((r) => {
+      try {
+        const d = JSON.parse(r.published_data || '{}');
+        const rawDate = d.date || d.publishDate || r.published_at || r.created_at || '';
+        return {
+          slug: r.slug,
+          category: d.category || r.category || 'Trade Insights',
+          title: d.title || '',
+          shortDesc: d.shortDesc || d.excerpt || d.summary || '',
+          image: d.image || d.featuredImage || '',
+          readTime: d.readTime || computeReadTime(d.content || ''),
+          date: rawDate,
+          dateFormatted: d.dateFormatted || formatHumanDate(rawDate),
+        };
+      } catch {
+        return null;
+      }
+    })
+    .filter((b) => b && b.slug && b.title);
+
+  res.json({ success: true, blogs });
+});
+
 router.use(requireAuth);
 
 function computeReadTime(html) {

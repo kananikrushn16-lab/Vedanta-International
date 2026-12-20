@@ -1057,10 +1057,10 @@ export function renderContactPageSectionsHtml(contactCfg = {}) {
   const addressCard = cards.address || {};
   const hoursCard = cards.hours || {};
 
-  const emailStr = String(emailCard.value || 'export@vedantainternational.com').trim();
+  const emailStr = String(emailCard.value || 'info@vedantainternational.com').trim();
   const phoneStr = String(phoneCard.value || '+91 (Trade Desk Support Line)').trim();
   const phoneCleanHref = phoneStr.replace(/[^+\d]/g, '');
-  const addressStr = String(addressCard.value || 'Commercial Export Zone, Gujarat & Maharashtra, India').trim();
+  const addressStr = String(addressCard.value || 'Ahmedabad, Gujarat').trim();
   const mapsHref = addressCard.mapUrl
     ? String(addressCard.mapUrl).trim()
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressStr)}`;

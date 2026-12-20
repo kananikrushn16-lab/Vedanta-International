@@ -433,11 +433,11 @@
           </p>
           <div class="footer-contact-item">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            <span>Corporate Trade Desk, Gujarat &amp; Maharashtra, India</span>
+            <span>Ahmedabad, Gujarat</span>
           </div>
           <div class="footer-contact-item">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            <span>export@vedantainternational.com</span>
+            <span>info@vedantainternational.com</span>
           </div>
         </div>
 
@@ -553,11 +553,13 @@
       }
 
       // Check API asynchronously to ensure newly added articles in Admin appear automatically
-      fetch('/api/blogs')
-        .then(res => res.json())
+      fetch('/api/blogs/public')
+        .then(res => (res.ok ? res.json() : null))
         .then(data => {
           if (data && data.success && Array.isArray(data.blogs)) {
             const grid = document.getElementById('blogEntriesGrid');
+            if (!grid) return;
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             const existingSlugs = new Set();
             grid.querySelectorAll('a.read-insight-btn').forEach(a => {
               const href = a.getAttribute('href');
@@ -571,26 +573,26 @@
 
             if (needsUpdate) {
               grid.innerHTML = data.blogs.map(b => `
-                <article class="blog-entry-card" data-category="${b.category}">
-                  <a href="blog/${b.slug}.html" class="card-img-frame" aria-label="${b.title}">
-                    <img src="${b.image}" alt="${b.title}" loading="lazy" width="600" height="375">
+                <article class="blog-entry-card" data-category="${esc(b.category)}">
+                  <a href="blog/${esc(b.slug)}.html" class="card-img-frame" aria-label="${esc(b.title)}">
+                    <img src="${esc(b.image)}" alt="${esc(b.title)}" loading="lazy" width="600" height="375">
                   </a>
                   <div class="card-entry-body">
                     <div class="entry-meta-header">
-                      <span class="entry-category-badge">${b.category}</span>
+                      <span class="entry-category-badge">${esc(b.category)}</span>
                       <span class="meta-dot" aria-hidden="true">•</span>
                       <span class="entry-read-time">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <circle cx="12" cy="12" r="10"></circle>
                           <polyline points="12 6 12 12 16 14"></polyline>
                         </svg>
-                        ${b.readTime}
+                        ${esc(b.readTime)}
                       </span>
                     </div>
                     <h3 class="card-entry-title">
-                      <a href="blog/${b.slug}.html" style="color: inherit; text-decoration: none;">${b.title}</a>
+                      <a href="blog/${esc(b.slug)}.html" style="color: inherit; text-decoration: none;">${esc(b.title)}</a>
                     </h3>
-                    <p class="card-entry-desc">${b.shortDesc}</p>
+                    <p class="card-entry-desc">${esc(b.shortDesc)}</p>
                     <div class="entry-action-footer">
                       <span class="entry-pub-date">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -599,9 +601,9 @@
                           <line x1="8" y1="2" x2="8" y2="6"></line>
                           <line x1="3" y1="10" x2="21" y2="10"></line>
                         </svg>
-                        ${b.dateFormatted || b.date}
+                        ${esc(b.dateFormatted || b.date)}
                       </span>
-                      <a href="blog/${b.slug}.html" class="read-insight-btn" aria-label="Read insight: ${b.title}">
+                      <a href="blog/${esc(b.slug)}.html" class="read-insight-btn" aria-label="Read insight: ${esc(b.title)}">
                         <span>Read Insight</span>
                         <svg class="arrow-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -612,7 +614,7 @@
                   </div>
                 </article>
               `).join('');
-              filterCards(activeFilter);
+              if (typeof filterCards === 'function') filterCards(typeof activeFilter !== 'undefined' ? activeFilter : 'all');
             }
           }
         })

@@ -926,8 +926,8 @@ export function renderProductInquirySectionHtml(db, sec, { mode = 'published', a
   ].filter(Boolean).join('; ');
 
   // Use ONLY existing verified company contact details (never invent fake info)
-  const contactEmail = footerCfg.email || localSeo.email || 'export@vedantainternational.com';
-  const contactAddress = footerCfg.address || localSeo.address || 'Corporate Trade Desk, Gujarat & Maharashtra, India';
+  const contactEmail = footerCfg.email || localSeo.email || 'info@vedantainternational.com';
+  const contactAddress = footerCfg.address || localSeo.address || 'Ahmedabad, Gujarat';
   const contactPhone = localSeo.phone || '+91 (Trade Desk Support Line)';
   const submitLabel = (Array.isArray(c.buttons) && c.buttons[0]?.text) || 'Submit Inquiry';
   const leftHeading = c.subheading || "Let\u2019s Discuss Your Requirements";

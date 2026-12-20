@@ -114,7 +114,7 @@ function buildCompleteInquiryLines(inquiryId, inquiryData, fallbackIso) {
 }
 
 export async function dispatchBusinessInquiryNotification(db, { inquiryId, recipientEmail, inquiryData }) {
-  const cleanRecipient = String(recipientEmail || 'export@vedantainternational.com').trim();
+  const cleanRecipient = String(recipientEmail || 'info@vedantainternational.com').trim();
   const id = `eml_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const now = new Date().toISOString();
 

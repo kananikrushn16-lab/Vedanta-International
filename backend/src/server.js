@@ -5,7 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { config, ROOT_DIR } from './config.js';
 import { getDb } from './db/database.js';
-import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings, ensureFooterMatchesHeaderColor } from './db/seed.js';
+import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings, ensureFooterMatchesHeaderColor, ensureContactDetailsUpdated } from './db/seed.js';
 import { ensureSocialMediaDefaults } from './utils/socialConfig.js';
 import { ensureAdminFromEnv } from './db/setupAdmin.js';
 import { attachSession } from './middleware/auth.js';
@@ -39,6 +39,20 @@ import { startPublishingScheduler } from './utils/publishingManager.js';
 const app = express();
 app.set('trust proxy', 1); // Required behind Hostinger / Nginx / LiteSpeed HTTPS reverse proxy
 
+// Enforce HTTPS (301 permanent redirect) in production when behind a reverse proxy
+app.use((req, res, next) => {
+  if (config.nodeEnv === 'production' && config.cookieSecure) {
+    const host = String(req.headers.host || '');
+    const isLocalHost = /^localhost(?::|$)|^127\.0\.0\.1(?::|$)/i.test(host);
+    const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    if (!isLocalHost && req.path !== '/api/health' && fwdProto === 'http') {
+      return res.redirect(301, `https://${host}${req.originalUrl}`);
+    }
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
 // Initialize DB & seed reference data
 const db = getDb();
 seedAll({ force: false });
@@ -51,6 +65,7 @@ ensureContactPageConfig(db);
 ensureCatalogDisplaySettings(db);
 ensureInquirySettings(db);
 ensureFooterMatchesHeaderColor(db);
+ensureContactDetailsUpdated(db);
 try {
   ensureAdminFromEnv(db);
 } catch (err) {
@@ -94,6 +109,15 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(attachSession);
 
 // Static read-only reference assets & uploaded media
+app.get('/favicon.ico', (_req, res) => {
+  const favPath = path.join(config.referenceSiteDir, 'assets', 'images', 'favicon.svg');
+  if (fs.existsSync(favPath)) {
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(favPath);
+  }
+  return res.status(204).end();
+});
 app.use('/preview-assets', express.static(config.referenceSiteDir, { fallthrough: true }));
 app.use('/uploads', express.static(config.uploadsDir));
 
