@@ -23,11 +23,14 @@ The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `
 - **Root Directory:** `.` (project root containing `package.json`, `backend/`, `frontend/`, `reference-site/`, `integration/`, `deploy/`).
 
 ### 2. Build & Start Commands in Hostinger
-- **Install / Build Command:**
+- **Install:** Hostinger runs `npm install` at the root, which automatically triggers `postinstall`:
+  - `npm ci --prefix backend` (uses `backend/package-lock.json`)
+  - `npm ci --prefix frontend --include=dev` (uses `frontend/package-lock.json` and ensures `typescript` and `vite` are installed even when `NODE_ENV=production`)
+- **Build Command:**
   ```bash
-  npm run hostinger:build
+  npm run build
   ```
-  *(Runs `cd backend && npm install && cd ../frontend && npm install` followed by `cd frontend && npm run build` to generate `frontend/dist/`.)*
+  *(Runs `npm run --prefix frontend build` → `tsc && vite build` to generate `frontend/dist/`. If Hostinger runs with `--ignore-scripts`, use `npm run hostinger:build` instead to run `install:all` + `build`.)*
 - **Start Command:**
   ```bash
   npm start
