@@ -5,7 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { config, ROOT_DIR } from './config.js';
 import { getDb } from './db/database.js';
-import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings } from './db/seed.js';
+import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings, ensureFooterMatchesHeaderColor } from './db/seed.js';
 import { ensureSocialMediaDefaults } from './utils/socialConfig.js';
 import { ensureAdminFromEnv } from './db/setupAdmin.js';
 import { attachSession } from './middleware/auth.js';
@@ -50,6 +50,7 @@ ensureProductPageSections(db);
 ensureContactPageConfig(db);
 ensureCatalogDisplaySettings(db);
 ensureInquirySettings(db);
+ensureFooterMatchesHeaderColor(db);
 try {
   ensureAdminFromEnv(db);
 } catch (err) {

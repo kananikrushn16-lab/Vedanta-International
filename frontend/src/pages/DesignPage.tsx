@@ -681,8 +681,8 @@ export function DesignPage() {
               ))}
               <SimpleColorControl
                 label="Footer Background"
-                value={drafts.footer_config?.backgroundColor || '#0B3765'}
-                defaultValue="#0B3765"
+                value={drafts.footer_config?.backgroundColor || drafts.header_config?.backgroundColor || '#C8E0F0'}
+                defaultValue={drafts.header_config?.backgroundColor || '#C8E0F0'}
                 onChange={(val) => updateKey('footer_config', 'backgroundColor', val)}
                 compact
               />

@@ -1490,8 +1490,8 @@ export function seedAll({ force = false } = {}) {
         address: 'Corporate Trade Desk, Gujarat & Maharashtra, India',
         email: 'export@vedantainternational.com',
         phone: '+91 (Trade Desk Support Line)',
-        backgroundColor: '#0B3765',
-        textColor: '#FFFFFF',
+        backgroundColor: '#C8E0F0',
+        textColor: '#123D64',
         accentColor: '#0088C8',
         spacing: '64px',
         socialLinks: [
@@ -2046,6 +2046,47 @@ export function ensureContactPageConfig(db) {
     INSERT OR IGNORE INTO site_configs (key, draft_value, published_value, has_unpublished_changes, updated_at, published_at)
     VALUES ('contact_page_config', ?, ?, 0, ?, ?)
   `).run(str, str, now, now);
+}
+
+export function ensureFooterMatchesHeaderColor(db) {
+  try {
+    const headerRow = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'header_config'").get();
+    const footerRow = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'footer_config'").get();
+    if (!footerRow) return;
+
+    const headerPub = headerRow ? JSON.parse(headerRow.published_value || '{}') : {};
+    const targetBg = String(headerPub.backgroundColor || '#C8E0F0').trim();
+    const targetText = String(headerPub.textColor || '#123D64').trim();
+
+    const draft = JSON.parse(footerRow.draft_value || '{}');
+    const pub = JSON.parse(footerRow.published_value || '{}');
+    let changed = false;
+
+    if (!draft.backgroundColor || draft.backgroundColor.toLowerCase() === '#0b3765') {
+      draft.backgroundColor = targetBg;
+      if (!draft.textColor || draft.textColor.toLowerCase() === '#ffffff') {
+        draft.textColor = targetText;
+      }
+      changed = true;
+    }
+    if (!pub.backgroundColor || pub.backgroundColor.toLowerCase() === '#0b3765') {
+      pub.backgroundColor = targetBg;
+      if (!pub.textColor || pub.textColor.toLowerCase() === '#ffffff') {
+        pub.textColor = targetText;
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      db.prepare(`
+        UPDATE site_configs
+        SET draft_value = ?, published_value = ?, updated_at = ?
+        WHERE key = 'footer_config'
+      `).run(JSON.stringify(draft), JSON.stringify(pub), new Date().toISOString());
+    }
+  } catch (err) {
+    console.warn('[Footer Color Sync Warning]', err?.message || err);
+  }
 }
 
 const isDirect = process.argv[1] && process.argv[1].endsWith('seed.js');
