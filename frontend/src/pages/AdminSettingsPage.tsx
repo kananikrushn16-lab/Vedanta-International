@@ -438,7 +438,7 @@ export function AdminSettingsPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@vedantainternational.com"
+                placeholder="kananikrushn16@gmail.com"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#078BC7] focus:outline-none"
               />
               <p className="mt-1 text-[11px] text-slate-400">
@@ -455,7 +455,7 @@ export function AdminSettingsPage() {
                 type="email"
                 value={secondaryEmail}
                 onChange={(e) => setSecondaryEmail(e.target.value)}
-                placeholder="kananikrushn16@gmail.com"
+                placeholder="info@vedantainternational.com"
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#078BC7] focus:outline-none"
               />
               <p className="mt-1 text-[11px] text-slate-400">

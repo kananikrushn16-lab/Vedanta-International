@@ -11,7 +11,7 @@ The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `
 - Unauthenticated requests to any `/admin/*` route redirect immediately to the `/admin` login page.
 - Logging out redirects back to `/admin`.
 - `/admin` NEVER redirects to `localhost:4000`.
-- Both `info@vedantainternational.com` and `kananikrushn16@gmail.com` (as well as the Login ID `Vedanta International`) are supported securely for admin sign-in when configured via `ADMIN_INITIAL_EMAIL`.
+- Both `kananikrushn16@gmail.com` and `info@vedantainternational.com` (as well as the Login ID `Vedanta International`) work independently for admin sign-in with the same password when configured via `ADMIN_LOGIN_EMAIL_1` and `ADMIN_LOGIN_EMAIL_2` (legacy comma-separated `ADMIN_INITIAL_EMAIL` is also still supported).
 
 ---
 
@@ -34,7 +34,7 @@ The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `
   ```
   *(Runs `node backend/src/server.js`, which initializes/seeds SQLite, bootstraps the initial admin account from env vars if no admin exists yet, serves the public website at `/`, and serves the built Admin Panel at `/admin`.)*
 
-### 3. Required 14 Environment Variables (Enter in Hostinger hPanel)
+### 3. Required Environment Variables (Enter in Hostinger hPanel)
 | Variable | Value |
 | --- | --- |
 | `PORT` | `4000` *(or keep Hostinger's assigned port)* |
@@ -49,7 +49,8 @@ The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `
 | `INTEGRATION_BUNDLE_DIR` | `./integration/published-bundle` |
 | `COOKIE_SECURE` | `true` |
 | `ADMIN_INITIAL_NAME` | `Vedanta International` |
-| `ADMIN_INITIAL_EMAIL` | `info@vedantainternational.com,kananikrushn16@gmail.com` |
+| `ADMIN_LOGIN_EMAIL_1` | `kananikrushn16@gmail.com` |
+| `ADMIN_LOGIN_EMAIL_2` | `info@vedantainternational.com` |
 | `ADMIN_INITIAL_PASSWORD` | *Enter your strong password directly in Hostinger (min 10 chars, upper, lower, digit, symbol)* |
 
 > **Important (Domain Spelling):** Verify your live domain in Hostinger hPanel matches `https://vedantainternational.com` (with the `a` in `vedanta`). If your Hostinger domain omits the `a`, update `FRONTEND_ORIGIN` and `PUBLIC_SITE_ORIGIN` to match exactly.

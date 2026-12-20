@@ -34,6 +34,13 @@ function parseAdminEmails(raw) {
   return [...new Set(parts)];
 }
 
+function resolveAdminEmails() {
+  const email1 = String(process.env.ADMIN_LOGIN_EMAIL_1 || '').trim().toLowerCase();
+  const email2 = String(process.env.ADMIN_LOGIN_EMAIL_2 || '').trim().toLowerCase();
+  const legacyList = parseAdminEmails(process.env.ADMIN_INITIAL_EMAIL);
+  return [...new Set([email1, email2, ...legacyList].filter(Boolean))];
+}
+
 function buildAllowedOrigins(frontendOrigin, publicSiteOrigin, port) {
   const set = new Set();
   for (const origin of [frontendOrigin, publicSiteOrigin]) {
@@ -68,7 +75,7 @@ const frontendOrigin = normalizeOrigin(
   process.env.FRONTEND_ORIGIN,
   nodeEnv === 'production' ? publicSiteOrigin : 'http://localhost:5173'
 );
-const adminInitialEmails = parseAdminEmails(process.env.ADMIN_INITIAL_EMAIL);
+const adminInitialEmails = resolveAdminEmails();
 
 export const config = {
   port,

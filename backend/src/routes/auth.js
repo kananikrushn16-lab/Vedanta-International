@@ -207,7 +207,10 @@ router.post('/login', checkLoginRateLimit, async (req, res) => {
     });
   }
 
-  recordLoginAttempt(db, { ip, email: userRow.email, success: true });
+  const matchedSecondary = Boolean(userRow.secondary_email) && identifier === userRow.secondary_email.toLowerCase();
+  const loginEmailForLog = matchedSecondary ? userRow.secondary_email : userRow.email;
+
+  recordLoginAttempt(db, { ip, email: loginEmailForLog, success: true });
   db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(new Date().toISOString(), userRow.id);
 
   const user = {
@@ -222,12 +225,12 @@ router.post('/login', checkLoginRateLimit, async (req, res) => {
 
   logActivity(db, {
     userId: user.id,
-    userEmail: user.email,
+    userEmail: loginEmailForLog,
     action: 'LOGIN_SUCCESS',
     targetType: 'auth',
-    details: identifier === (userRow.secondary_email || '').toLowerCase()
-      ? `Admin signed in securely via secondary email (${identifier})`
-      : 'Admin signed in securely',
+    details: matchedSecondary
+      ? `Admin signed in securely via secondary email (${loginEmailForLog})`
+      : `Admin signed in securely (${loginEmailForLog})`,
     ipAddress: ip,
   });
 

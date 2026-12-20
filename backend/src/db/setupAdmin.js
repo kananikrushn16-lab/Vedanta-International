@@ -15,14 +15,17 @@ export function ensureAdminFromEnv(db = getDb()) {
   const secondaryEmail = (config.adminSecondaryEmail || '').trim().toLowerCase();
 
   if (!primaryEmail || !config.adminInitialPassword) {
-    return { created: false, reason: 'ADMIN_INITIAL_EMAIL or ADMIN_INITIAL_PASSWORD not set in environment' };
+    return {
+      created: false,
+      reason: 'ADMIN_LOGIN_EMAIL_1/ADMIN_LOGIN_EMAIL_2 (or ADMIN_INITIAL_EMAIL) or ADMIN_INITIAL_PASSWORD not set in environment',
+    };
   }
 
   if (!EMAIL_RE.test(primaryEmail)) {
-    throw new Error(`ADMIN_INITIAL_EMAIL rejected: "${primaryEmail}" is not a valid email address.`);
+    throw new Error(`ADMIN_LOGIN_EMAIL_1 / ADMIN_INITIAL_EMAIL rejected: "${primaryEmail}" is not a valid email address.`);
   }
   if (secondaryEmail && !EMAIL_RE.test(secondaryEmail)) {
-    throw new Error(`ADMIN_INITIAL_EMAIL secondary email rejected: "${secondaryEmail}" is not a valid email address.`);
+    throw new Error(`ADMIN_LOGIN_EMAIL_2 / ADMIN_INITIAL_EMAIL rejected: "${secondaryEmail}" is not a valid email address.`);
   }
 
   const strength = validatePasswordStrength(config.adminInitialPassword);
@@ -72,6 +75,6 @@ if (isDirect) {
       : res.user.email;
     console.log(`Admin account already exists (${emails})`);
   } else {
-    console.log(`Skipped: ${res.reason}. Use the First-Time Setup screen in the Admin UI or set ADMIN_INITIAL_EMAIL and ADMIN_INITIAL_PASSWORD in environment variables.`);
+    console.log(`Skipped: ${res.reason}. Use the First-Time Setup screen in the Admin UI or set ADMIN_LOGIN_EMAIL_1, ADMIN_LOGIN_EMAIL_2, and ADMIN_INITIAL_PASSWORD in environment variables.`);
   }
 }
