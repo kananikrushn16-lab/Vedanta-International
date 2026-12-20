@@ -12,7 +12,7 @@
     "install:backend": "cd backend && npm ci",
     "install:frontend": "cd frontend && npm ci --include=dev",
     "install:all": "npm run install:backend && npm run install:frontend",
-    "postinstall": "npm run install:all",
+    "postinstall": "npm run install:all && npm run build",
     "hostinger:build": "npm run install:all && npm run build",
     "setup-admin": "node backend/src/db/setupAdmin.js",
     "seed": "node backend/src/db/seed.js",
