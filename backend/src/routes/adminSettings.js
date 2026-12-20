@@ -34,7 +34,7 @@ function parseBoolFlag(value, fallback = false) {
 
 function formatAdminSettingsResponse(db, userId) {
   const userRow = db.prepare(`
-    SELECT id, name, login_id, email, role, created_at, updated_at, last_login_at
+    SELECT id, name, login_id, email, secondary_email, role, created_at, updated_at, last_login_at
     FROM users WHERE id = ?
   `).get(userId);
   if (!userRow) return null;
@@ -45,6 +45,7 @@ function formatAdminSettingsResponse(db, userId) {
     loginId: userRow.login_id || userRow.name,
     name: userRow.name,
     email: userRow.email,
+    secondaryEmail: userRow.secondary_email || '',
     role: userRow.role,
     otpEnabled: Boolean(sec?.otp_enabled),
     whatsappNumber: String(sec?.whatsapp_number || '+91 6355925557'),
@@ -78,6 +79,7 @@ router.put('/', requireCsrf, (req, res) => {
 
   const nextLoginId = String(b.loginId ?? (userRow.login_id || userRow.name) ?? '').trim();
   const nextEmail = String(b.email ?? userRow.email ?? '').trim().toLowerCase();
+  const nextSecondaryEmail = String(b.secondaryEmail ?? userRow.secondary_email ?? '').trim().toLowerCase();
   const nextWhatsapp = String(b.whatsappNumber ?? secRow.whatsapp_number ?? '').trim();
   const nextOtpEnabled = parseBoolFlag(b.otpEnabled, Boolean(secRow.otp_enabled));
 
@@ -99,6 +101,12 @@ router.put('/', requireCsrf, (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
     return res.status(400).json({ error: 'Please enter a valid registered Email Address.' });
   }
+  if (nextSecondaryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextSecondaryEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid Secondary Admin Email Address (or leave blank).' });
+  }
+  if (nextSecondaryEmail && nextSecondaryEmail === nextEmail) {
+    return res.status(400).json({ error: 'Secondary Admin Email must be different from the primary Email Address.' });
+  }
   const whatsappDigits = nextWhatsapp.replace(/\D/g, '');
   if (!nextWhatsapp || whatsappDigits.length < 7 || whatsappDigits.length > 16) {
     return res.status(400).json({ error: 'Please enter a valid WhatsApp Number with country code (e.g. +91 6355925557).' });
@@ -108,9 +116,19 @@ router.put('/', requireCsrf, (req, res) => {
   }
 
   // Uniqueness checks against other user rows (if multiple exist)
-  const dupEmail = db.prepare('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?').get(nextEmail, userRow.id);
+  const dupEmail = db.prepare(
+    'SELECT id FROM users WHERE (LOWER(email) = ? OR (secondary_email != \'\' AND LOWER(secondary_email) = ?)) AND id != ?'
+  ).get(nextEmail, nextEmail, userRow.id);
   if (dupEmail) {
     return res.status(409).json({ error: 'That Email Address is already in use by another account.' });
+  }
+  if (nextSecondaryEmail) {
+    const dupSecondary = db.prepare(
+      'SELECT id FROM users WHERE (LOWER(email) = ? OR (secondary_email != \'\' AND LOWER(secondary_email) = ?)) AND id != ?'
+    ).get(nextSecondaryEmail, nextSecondaryEmail, userRow.id);
+    if (dupSecondary) {
+      return res.status(409).json({ error: 'That Secondary Email Address is already in use by another account.' });
+    }
   }
   const dupLogin = db.prepare('SELECT id FROM users WHERE LOWER(login_id) = ? AND id != ?').get(nextLoginId.toLowerCase(), userRow.id);
   if (dupLogin) {
@@ -143,6 +161,7 @@ router.put('/', requireCsrf, (req, res) => {
   const changedFields = [];
   if (nextLoginId !== (userRow.login_id || userRow.name)) changedFields.push('Login ID');
   if (nextEmail !== userRow.email) changedFields.push('Email Address');
+  if (nextSecondaryEmail !== (userRow.secondary_email || '')) changedFields.push('Secondary Email');
   if (wantsPasswordChange) changedFields.push('Password');
   if (nextOtpEnabled !== Boolean(secRow.otp_enabled)) changedFields.push(`OTP (${nextOtpEnabled ? 'ON' : 'OFF'})`);
   if (nextWhatsapp !== secRow.whatsapp_number) changedFields.push('WhatsApp Number');
@@ -159,9 +178,9 @@ router.put('/', requireCsrf, (req, res) => {
   try {
     db.prepare(`
       UPDATE users
-      SET login_id = ?, email = ?, password_hash = ?, updated_at = ?
+      SET login_id = ?, email = ?, secondary_email = ?, password_hash = ?, updated_at = ?
       WHERE id = ?
-    `).run(nextLoginId, nextEmail, nextPasswordHash, now, userRow.id);
+    `).run(nextLoginId, nextEmail, nextSecondaryEmail, nextPasswordHash, now, userRow.id);
 
     db.prepare(`
       INSERT INTO admin_security_settings (

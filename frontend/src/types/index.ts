@@ -3,6 +3,7 @@ export interface AdminUser {
   name: string;
   loginId?: string;
   email: string;
+  secondaryEmail?: string;
   role: string;
 }
 

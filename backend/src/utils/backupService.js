@@ -71,29 +71,62 @@ export function restoreBackupFromSnapshot(db, snapshot, { sourceLabel = 'Backup'
   try {
     db.exec('DELETE FROM pages;');
     const insPage = db.prepare(`
-      INSERT INTO pages (id, slug, file_name, title, sort_order, draft_sections, published_sections, draft_seo, published_seo, has_unpublished_changes, updated_at, published_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO pages (
+        id, slug, file_name, title, description, layout_template, is_core, is_published,
+        show_in_nav, show_in_footer, sort_order, draft_sections, published_sections,
+        draft_seo, published_seo, has_unpublished_changes, updated_at, published_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const p of snapshot.pages) {
-      insPage.run(p.id, p.slug, p.file_name, p.title, p.sort_order, p.draft_sections, p.published_sections, p.draft_seo, p.published_seo, p.has_unpublished_changes, p.updated_at, p.published_at);
+      insPage.run(
+        p.id, p.slug, p.file_name, p.title,
+        p.description ?? '', p.layout_template ?? 'standard',
+        p.is_core ?? 1, p.is_published ?? 1,
+        p.show_in_nav ?? 1, p.show_in_footer ?? 1,
+        p.sort_order, p.draft_sections, p.published_sections,
+        p.draft_seo, p.published_seo, p.has_unpublished_changes, p.updated_at, p.published_at
+      );
     }
 
     if (Array.isArray(snapshot.productCategories)) {
       db.exec('DELETE FROM product_categories;');
-      const insCat = db.prepare('INSERT INTO product_categories (id, slug, name, description, sort_order, is_visible) VALUES (?, ?, ?, ?, ?, ?)');
+      const insCat = db.prepare(`
+        INSERT INTO product_categories (
+          id, slug, name, description, sort_order, is_visible,
+          image, banner_image, intro, image_alt, seo_json,
+          is_published, has_unpublished_changes, draft_data, published_data,
+          updated_at, published_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
       for (const c of snapshot.productCategories) {
-        insCat.run(c.id, c.slug, c.name, c.description, c.sort_order, c.is_visible);
+        insCat.run(
+          c.id, c.slug, c.name, c.description ?? '', c.sort_order ?? 0, c.is_visible ?? 1,
+          c.image ?? '', c.banner_image ?? '', c.intro ?? '', c.image_alt ?? '', c.seo_json ?? '{}',
+          c.is_published ?? 1, c.has_unpublished_changes ?? 0, c.draft_data ?? '{}', c.published_data ?? '{}',
+          c.updated_at ?? '', c.published_at ?? ''
+        );
       }
     }
 
     if (Array.isArray(snapshot.products)) {
       db.exec('DELETE FROM products;');
       const insProd = db.prepare(`
-        INSERT INTO products (id, slug, category, subcategory, sort_order, is_visible, draft_data, published_data, has_unpublished_changes, created_at, updated_at, published_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (
+          id, slug, category, subcategory, sort_order, published_sort_order,
+          is_visible, draft_data, published_data, has_unpublished_changes,
+          created_at, updated_at, published_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const pr of snapshot.products) {
-        insProd.run(pr.id, pr.slug, pr.category, pr.subcategory, pr.sort_order, pr.is_visible, pr.draft_data, pr.published_data, pr.has_unpublished_changes, pr.created_at, pr.updated_at, pr.published_at);
+        insProd.run(
+          pr.id, pr.slug, pr.category, pr.subcategory ?? '', pr.sort_order ?? 0,
+          pr.published_sort_order ?? pr.sort_order ?? 0,
+          pr.is_visible ?? 1, pr.draft_data, pr.published_data, pr.has_unpublished_changes ?? 0,
+          pr.created_at, pr.updated_at, pr.published_at
+        );
       }
     }
 
@@ -119,11 +152,18 @@ export function restoreBackupFromSnapshot(db, snapshot, { sourceLabel = 'Backup'
     if (Array.isArray(snapshot.mediaFiles)) {
       db.exec('DELETE FROM media_files;');
       const insMed = db.prepare(`
-        INSERT INTO media_files (id, file_path, original_name, source, folder, mime_type, format, file_size, width, height, alt_text, title, description, is_archived, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO media_files (
+          id, file_path, original_name, seo_filename, source, folder, mime_type, format,
+          file_size, width, height, alt_text, title, description, is_archived, created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const m of snapshot.mediaFiles) {
-        insMed.run(m.id, m.file_path, m.original_name, m.source, m.folder, m.mime_type, m.format, m.file_size, m.width, m.height, m.alt_text, m.title, m.description, m.is_archived, m.created_at, m.updated_at);
+        insMed.run(
+          m.id, m.file_path, m.original_name, m.seo_filename ?? '', m.source, m.folder,
+          m.mime_type, m.format, m.file_size, m.width, m.height,
+          m.alt_text, m.title, m.description, m.is_archived, m.created_at, m.updated_at
+        );
       }
     }
 

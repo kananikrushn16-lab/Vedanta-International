@@ -1,34 +1,73 @@
-# Production Deployment & `/admin` Routing Guide
+# Production Deployment & Hostinger Node.js Guide (`/admin` Routing)
 
 ## Architecture Summary
-- **Public Website:** `https://vedantinternational.com` (`/`, `/about.html`, `/product.html`, `/blog.html`, `/contact.html`)
-- **Admin Panel:** `https://vedantinternational.com/admin` (Login, Dashboard, Page Editors, Products, Blog, Media, Design, SEO, Settings & Backups)
+- **Public Website:** `https://vedantainternational.com` (`/`, `/about.html`, `/product.html`, `/products/...`, `/blog.html`, `/contact.html`)
+- **Admin Panel:** `https://vedantainternational.com/admin` (Login, Dashboard, Page Editors, Products, Blog, Media, Design, SEO, Settings & Backups)
+- **API & Assets:** `/api/*`, `/uploads/*`, `/preview-assets/*`, `/sitemap.xml`, `/robots.txt`, `/llms.txt`
 
 The Admin Panel frontend is built with Vite `base: '/admin/'` and React Router `basename="/admin"`, so:
 - All Admin assets resolve from `/admin/assets/...`.
-- All Admin routes (`/admin/pages/home`, `/admin/products`, `/admin/blog`, `/admin/media`, `/admin/design`, `/admin/seo`, `/admin/settings`) work directly and survive page refreshes without `404` errors.
+- All Admin routes (`/admin/pages/home`, `/admin/products`, `/admin/blog`, `/admin/media`, `/admin/design`, `/admin/seo`, `/admin/settings`, `/admin/admin-settings`) work directly and survive page refreshes without `404` errors.
 - Unauthenticated requests to any `/admin/*` route redirect immediately to the `/admin` login page.
 - Logging out redirects back to `/admin`.
 - `/admin` NEVER redirects to `localhost:4000`.
+- Both `info@vedantainternational.com` and `kananikrushn16@gmail.com` (as well as the Login ID `Vedanta International`) are supported securely for admin sign-in when configured via `ADMIN_INITIAL_EMAIL`.
 
 ---
 
-## Local Testing URLs
-- **Public Website:** `http://localhost:4000/` (`index.html`, `about.html`, `product.html`, `blog.html`, `contact.html`)
-- **Admin Panel:** `http://localhost:4000/admin` (and during Vite dev: `http://localhost:5173/admin`)
+## Hostinger Node.js Hosting Deployment Checklist
 
----
+### 1. Prerequisites
+- **Node.js Version:** Select **Node.js 24 LTS** (minimum `>=22.5.0` required for built-in `node:sqlite`).
+- **Repository:** `https://github.com/kananikrushn16-lab/Vedanta-International.git` (branch `main`).
+- **Root Directory:** `.` (project root containing `package.json`, `backend/`, `frontend/`, `reference-site/`, `integration/`, `deploy/`).
 
-## Production Security Checklist (Required Before Going Live)
-1. **Change Local Credentials:** If local test credentials were used during setup, change the admin password immediately in **Admin Panel → Settings, Backups & Security → Change Admin Password** (or initialize a fresh database with a new password) before production deployment.
-2. **Environment Variables (`.env`):**
-   - `NODE_ENV=production`
-   - `COOKIE_SECURE=true` (requires HTTPS)
-   - `SESSION_SECRET=<64+ random hex characters>`
-   - `PUBLIC_SITE_ORIGIN=https://vedantinternational.com`
-   - `FRONTEND_ORIGIN=https://vedantinternational.com`
-3. **Reverse Proxy Setup:**
-   - Use `deploy/nginx.conf` (for Nginx) or `deploy/apache-vhost.conf` (for Apache) to serve your untouched static website at `/` and proxy `/admin`, `/api/`, `/uploads/`, and `/preview-assets/` to the Node Admin backend on `127.0.0.1:4000`.
-   - **Shared Static Hosting Note:** If your hosting provider only supports static HTML files (e.g., cPanel static-only or GitHub Pages without Node/proxy support), the static host cannot run the Node/SQLite backend under `/admin` directly. In that case, either:
-     1. Use a reverse proxy / Cloudflare Worker / VPS (Nginx or Apache) in front of the domain to route `/admin`, `/api`, `/uploads`, `/preview-assets` to the Node server, OR
-     2. Host the Node server on a VPS/PaaS that handles both `/` (static) and `/admin` (Admin Panel) from the same Express server (`npm start`).
+### 2. Build & Start Commands in Hostinger
+- **Install / Build Command:**
+  ```bash
+  npm run hostinger:build
+  ```
+  *(Runs `cd backend && npm install && cd ../frontend && npm install` followed by `cd frontend && npm run build` to generate `frontend/dist/`.)*
+- **Start Command:**
+  ```bash
+  npm start
+  ```
+  *(Runs `node backend/src/server.js`, which initializes/seeds SQLite, bootstraps the initial admin account from env vars if no admin exists yet, serves the public website at `/`, and serves the built Admin Panel at `/admin`.)*
+
+### 3. Required 14 Environment Variables (Enter in Hostinger hPanel)
+| Variable | Value |
+| --- | --- |
+| `PORT` | `4000` *(or keep Hostinger's assigned port)* |
+| `NODE_ENV` | `production` |
+| `DB_PATH` | `./backend/data/vedanta_admin.sqlite` |
+| `SESSION_SECRET` | Generate locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `FRONTEND_ORIGIN` | `https://vedantainternational.com` |
+| `PUBLIC_SITE_ORIGIN` | `https://vedantainternational.com` |
+| `REFERENCE_SITE_DIR` | `./reference-site` |
+| `UPLOADS_DIR` | `./backend/uploads` |
+| `BACKUPS_DIR` | `./backend/backups` |
+| `INTEGRATION_BUNDLE_DIR` | `./integration/published-bundle` |
+| `COOKIE_SECURE` | `true` |
+| `ADMIN_INITIAL_NAME` | `Vedanta International` |
+| `ADMIN_INITIAL_EMAIL` | `info@vedantainternational.com,kananikrushn16@gmail.com` |
+| `ADMIN_INITIAL_PASSWORD` | *Enter your strong password directly in Hostinger (min 10 chars, upper, lower, digit, symbol)* |
+
+> **Important (Domain Spelling):** Verify your live domain in Hostinger hPanel matches `https://vedantainternational.com` (with the `a` in `vedanta`). If your Hostinger domain omits the `a`, update `FRONTEND_ORIGIN` and `PUBLIC_SITE_ORIGIN` to match exactly.
+
+> **Important (Persistent Storage):** Ensure `./backend/data`, `./backend/uploads`, `./backend/backups`, and `./integration/published-bundle` persist across redeploys on your Hostinger plan (standard Hostinger VPS / persistent Node.js deployments keep these directories; avoid wiping them on deploy).
+
+### 4. Local Testing URLs
+- **Public Website:** `http://localhost:4000/`
+- **Admin Panel:** `http://localhost:4000/admin` (Vite dev mode: `http://localhost:5173/admin`)
+
+### 5. Reverse Proxy Setup (VPS Only — Optional)
+If deploying on a Hostinger VPS behind Nginx or Apache instead of direct Node.js hosting:
+- Use `deploy/nginx.conf` (Nginx) or `deploy/apache-vhost.conf` (Apache) to serve/proxy `/`, `/admin`, `/api/`, `/uploads/`, and `/preview-assets/` to `127.0.0.1:4000`.
+- `app.set('trust proxy', 1)` is enabled in `backend/src/server.js` so HTTPS cookies (`COOKIE_SECURE=true`), rate limiting, and client IPs work accurately behind Hostinger's proxy.
+
+### 6. Post-Deployment Verification
+1. Visit `https://vedantainternational.com/api/health` → expect `{"ok":true,"service":"Vedanta International Admin API"}`.
+2. Visit `https://vedantainternational.com/` → public homepage loads with all images and styles.
+3. Visit `https://vedantainternational.com/admin` → login screen loads (no 404 on refresh of `/admin/pages/home`).
+4. Sign in with `info@vedantainternational.com` and test `kananikrushn16@gmail.com` and `Vedanta International`.
+5. Test uploading an image in Media Library, creating a manual backup in **Settings, Backups & Security**, and confirming **Admin Settings** shows both primary and secondary emails.

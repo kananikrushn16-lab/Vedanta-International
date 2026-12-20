@@ -91,6 +91,7 @@ router.post('/setup', (req, res) => {
 
   const name = String(req.body?.name || '').trim();
   const email = String(req.body?.email || '').trim().toLowerCase();
+  const secondaryEmail = String(req.body?.secondaryEmail || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
 
   if (!name || name.length < 2) {
@@ -98,6 +99,9 @@ router.post('/setup', (req, res) => {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Please provide a valid email address.' });
+  }
+  if (secondaryEmail && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(secondaryEmail) || secondaryEmail === email)) {
+    return res.status(400).json({ error: 'Secondary email must be a valid email different from the primary email.' });
   }
   const strength = validatePasswordStrength(password);
   if (!strength.valid) {
@@ -109,13 +113,20 @@ router.post('/setup', (req, res) => {
   const passwordHash = hashPassword(password);
 
   db.prepare(`
-    INSERT INTO users (id, name, login_id, email, password_hash, role, created_at, updated_at, last_login_at)
-    VALUES (?, ?, ?, ?, ?, 'admin', ?, ?, ?)
-  `).run(userId, name, name, email, passwordHash, now, now, now);
+    INSERT INTO users (id, name, login_id, email, secondary_email, password_hash, role, created_at, updated_at, last_login_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'admin', ?, ?, ?)
+  `).run(userId, name, name, email, secondaryEmail, passwordHash, now, now, now);
 
   getOrInitAdminSecuritySettings(db, userId);
 
-  const user = { id: userId, name, loginId: name, email, role: 'admin' };
+  const user = {
+    id: userId,
+    name,
+    loginId: name,
+    email,
+    secondaryEmail,
+    role: 'admin',
+  };
   const csrfToken = createSessionAndSetCookie(res, db, user, req);
 
   logActivity(db, {
@@ -144,9 +155,10 @@ router.post('/login', checkLoginRateLimit, async (req, res) => {
   const userRow = db.prepare(`
     SELECT * FROM users
     WHERE LOWER(email) = ?
+       OR (secondary_email != '' AND LOWER(secondary_email) = ?)
        OR (login_id != '' AND LOWER(login_id) = ?)
        OR (login_id = '' AND LOWER(name) = ?)
-  `).get(identifier, identifier, identifier);
+  `).get(identifier, identifier, identifier, identifier);
 
   if (!userRow || !verifyPassword(password, userRow.password_hash)) {
     recordLoginAttempt(db, { ip, email: identifier, success: false });
@@ -203,6 +215,7 @@ router.post('/login', checkLoginRateLimit, async (req, res) => {
     name: userRow.name,
     loginId: userRow.login_id || userRow.name,
     email: userRow.email,
+    secondaryEmail: userRow.secondary_email || '',
     role: userRow.role,
   };
   const csrfToken = createSessionAndSetCookie(res, db, user, req);
@@ -212,7 +225,9 @@ router.post('/login', checkLoginRateLimit, async (req, res) => {
     userEmail: user.email,
     action: 'LOGIN_SUCCESS',
     targetType: 'auth',
-    details: 'Admin signed in securely',
+    details: identifier === (userRow.secondary_email || '').toLowerCase()
+      ? `Admin signed in securely via secondary email (${identifier})`
+      : 'Admin signed in securely',
     ipAddress: ip,
   });
 
@@ -264,6 +279,7 @@ router.post('/verify-otp', checkLoginRateLimit, (req, res) => {
     name: userRow.name,
     loginId: userRow.login_id || userRow.name,
     email: userRow.email,
+    secondaryEmail: userRow.secondary_email || '',
     role: userRow.role,
   };
   const csrfToken = createSessionAndSetCookie(res, db, user, req);

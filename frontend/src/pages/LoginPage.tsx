@@ -90,7 +90,7 @@ export function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Vedanta International or admin@vedantainternational.com"
+                  placeholder="Vedanta International or info@vedantainternational.com"
                   className="w-full rounded-xl border border-slate-200 pl-10 pr-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none"
                 />
               </div>

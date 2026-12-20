@@ -40,7 +40,7 @@ export function attachSession(req, res, next) {
   const db = getDb();
   const row = db.prepare(`
     SELECT s.id as session_id, s.csrf_token, s.expires_at,
-           u.id as user_id, u.name, u.login_id, u.email, u.role
+           u.id as user_id, u.name, u.login_id, u.email, u.secondary_email, u.role
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.id = ?
@@ -63,6 +63,7 @@ export function attachSession(req, res, next) {
     name: row.name,
     loginId: row.login_id || row.name,
     email: row.email,
+    secondaryEmail: row.secondary_email || '',
     role: row.role,
   };
   next();

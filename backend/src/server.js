@@ -37,6 +37,7 @@ import contactConfigRoutes from './routes/contactConfig.js';
 import { startPublishingScheduler } from './utils/publishingManager.js';
 
 const app = express();
+app.set('trust proxy', 1); // Required behind Hostinger / Nginx / LiteSpeed HTTPS reverse proxy
 
 // Initialize DB & seed reference data
 const db = getDb();
@@ -66,9 +67,10 @@ app.use(
 
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/preview/render')) {
+    const frameAncestors = ["'self'", ...config.allowedOrigins].join(' ');
     res.setHeader(
       'Content-Security-Policy',
-      `frame-ancestors 'self' ${config.frontendOrigin} ${config.publicSiteOrigin}`
+      `frame-ancestors ${frameAncestors}`
     );
   } else {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -79,12 +81,7 @@ app.use((req, res, next) => {
 
 app.use(
   cors({
-    origin: [
-      config.frontendOrigin,
-      config.publicSiteOrigin,
-      `http://localhost:${config.port}`,
-      `http://127.0.0.1:${config.port}`,
-    ],
+    origin: config.allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
@@ -312,12 +309,26 @@ app.use((err, _req, res, _next) => {
 
 export function startServer(port = config.port) {
   startPublishingScheduler(db, 10000);
-  return app.listen(port, () => {
-    console.log(`Vedanta International Admin Backend running at http://localhost:${port}`);
+  const server = app.listen(port, () => {
+    console.log(`Vedanta International Admin Backend running on port ${port} (${config.nodeEnv})`);
+    console.log(`Public origin: ${config.publicSiteOrigin} | Cookie secure: ${config.cookieSecure}`);
     if (!config.hasExplicitSessionSecret) {
-      console.warn('[Security Note] Using ephemeral runtime SESSION_SECRET. Set a persistent 64-char SESSION_SECRET in .env for production.');
+      console.warn('[Security Note] Using ephemeral runtime SESSION_SECRET. Set a persistent 64-char SESSION_SECRET in Hostinger / .env for production.');
     }
   });
+
+  const shutdown = (signal) => {
+    console.log(`[Shutdown] Received ${signal}, closing server and database cleanly...`);
+    server.close(() => {
+      try { db.close(); } catch { /* ignore */ }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
+  return server;
 }
 
 const isMain = process.argv[1] && process.argv[1].endsWith('server.js');

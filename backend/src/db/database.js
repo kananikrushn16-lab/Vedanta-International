@@ -452,12 +452,16 @@ function initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_admin_otp_user_time ON admin_otp_challenges(user_id, created_at DESC);
   `);
 
-  // Safe migration for editable Admin Login ID on users table
+  // Safe migration for editable Admin Login ID and Secondary Admin Email on users table
   const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!userCols.includes('login_id')) {
     db.exec("ALTER TABLE users ADD COLUMN login_id TEXT DEFAULT ''");
   }
+  if (!userCols.includes('secondary_email')) {
+    db.exec("ALTER TABLE users ADD COLUMN secondary_email TEXT DEFAULT ''");
+  }
   db.exec("UPDATE users SET login_id = name WHERE login_id = '' OR login_id IS NULL");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_secondary_email ON users(LOWER(secondary_email)) WHERE secondary_email != ''");
 }
 
 export function logActivity(db, { userId = null, userEmail = 'system', action, targetType = '', targetId = '', details = '', ipAddress = '' }) {

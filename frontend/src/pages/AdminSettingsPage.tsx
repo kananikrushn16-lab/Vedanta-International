@@ -11,6 +11,7 @@ interface AdminSettingsData {
   loginId: string;
   name: string;
   email: string;
+  secondaryEmail?: string;
   role: string;
   otpEnabled: boolean;
   whatsappNumber: string;
@@ -37,6 +38,7 @@ export function AdminSettingsPage() {
   // Editable core fields
   const [loginId, setLoginId] = useState('');
   const [email, setEmail] = useState('');
+  const [secondaryEmail, setSecondaryEmail] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [otpEnabled, setOtpEnabled] = useState(false);
 
@@ -62,6 +64,7 @@ export function AdminSettingsPage() {
     setSavedData(s);
     setLoginId(s.loginId || '');
     setEmail(s.email || '');
+    setSecondaryEmail(s.secondaryEmail || '');
     setWhatsappNumber(s.whatsappNumber || '+91 6355925557');
     setOtpEnabled(Boolean(s.otpEnabled));
     setWhatsappProvider(s.whatsappProvider === 'webhook' ? 'webhook' : 'meta_cloud_api');
@@ -96,6 +99,7 @@ export function AdminSettingsPage() {
     savedData &&
       (loginId !== savedData.loginId ||
         email !== savedData.email ||
+        secondaryEmail !== (savedData.secondaryEmail || '') ||
         whatsappNumber !== savedData.whatsappNumber ||
         otpEnabled !== Boolean(savedData.otpEnabled) ||
         whatsappProvider !== savedData.whatsappProvider ||
@@ -112,6 +116,7 @@ export function AdminSettingsPage() {
 
     const cleanLoginId = loginId.trim();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanSecondaryEmail = secondaryEmail.trim().toLowerCase();
     const cleanWhatsapp = whatsappNumber.trim();
     const wantsPasswordUpdate = newPassword.length > 0 || confirmPassword.length > 0;
 
@@ -121,6 +126,14 @@ export function AdminSettingsPage() {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setBanner({ type: 'err', text: 'Please enter a valid Email Address.' });
+      return false;
+    }
+    if (cleanSecondaryEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanSecondaryEmail)) {
+      setBanner({ type: 'err', text: 'Please enter a valid Secondary Admin Email Address (or leave blank).' });
+      return false;
+    }
+    if (cleanSecondaryEmail && cleanSecondaryEmail === cleanEmail) {
+      setBanner({ type: 'err', text: 'Secondary Admin Email must be different from the primary Email Address.' });
       return false;
     }
     const digits = cleanWhatsapp.replace(/\D/g, '');
@@ -148,6 +161,7 @@ export function AdminSettingsPage() {
       const payload: Record<string, any> = {
         loginId: cleanLoginId,
         email: cleanEmail,
+        secondaryEmail: cleanSecondaryEmail,
         whatsappNumber: cleanWhatsapp,
         otpEnabled: Boolean(otpEnabled),
         whatsappProvider,
@@ -185,6 +199,7 @@ export function AdminSettingsPage() {
     confirmPassword,
     currentPassword,
     email,
+    secondaryEmail,
     loginId,
     newPassword,
     otpEnabled,
@@ -428,6 +443,23 @@ export function AdminSettingsPage() {
               />
               <p className="mt-1 text-[11px] text-slate-400">
                 Primary email associated with your admin profile and security logs.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-[#078BC7]" />
+                Secondary Admin Email (Alternate Login)
+              </label>
+              <input
+                type="email"
+                value={secondaryEmail}
+                onChange={(e) => setSecondaryEmail(e.target.value)}
+                placeholder="kananikrushn16@gmail.com"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#078BC7] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Optional alternate email allowed to sign in to this same admin account.
               </p>
             </div>
 
