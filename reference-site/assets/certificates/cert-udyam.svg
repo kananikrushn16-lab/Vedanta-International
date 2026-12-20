@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1100" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#FBFDFF"/>
+      <stop offset="100%" stop-color="#F2F8FD"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B3765"/>
+      <stop offset="50%" stop-color="#078BC7"/>
+      <stop offset="100%" stop-color="#0B3765"/>
+    </linearGradient>
+    <linearGradient id="sealGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#078BC7"/>
+      <stop offset="100%" stop-color="#0B3765"/>
+    </linearGradient>
+    <linearGradient id="accentRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#078BC7"/>
+      <stop offset="100%" stop-color="#65C9F2"/>
+    </linearGradient>
+    <pattern id="guilloche" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 20 Q10 0 20 20 T40 20" fill="none" stroke="#E0EDF6" stroke-width="0.8"/>
+      <path d="M0 20 Q10 40 20 20 T40 20" fill="none" stroke="#E0EDF6" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+
+  <!-- Background with subtle texture -->
+  <rect x="0" y="0" width="800" height="1100" fill="url(#bgGrad)"/>
+  <rect x="25" y="25" width="750" height="1050" fill="url(#guilloche)" opacity="0.65"/>
+  <rect x="35" y="35" width="730" height="1030" fill="#FFFFFF" fill-opacity="0.94"/>
+
+  <!-- Ornate Double Outer Border -->
+  <rect x="25" y="25" width="750" height="1050" fill="none" stroke="url(#borderGrad)" stroke-width="4" rx="12"/>
+  <rect x="35" y="35" width="730" height="1030" fill="none" stroke="#65C9F2" stroke-width="1.5" stroke-dasharray="6,4" rx="8"/>
+  <rect x="42" y="42" width="716" height="1016" fill="none" stroke="#0B3765" stroke-width="1"/>
+
+  <!-- Corner Cornerpiece Embellishments -->
+  <g stroke="#078BC7" stroke-width="2" fill="none">
+    <path d="M25 65 L65 25 M35 65 L65 35 M25 75 L75 25"/>
+    <path d="M775 65 L735 25 M765 65 L735 35 M775 75 L725 25"/>
+    <path d="M25 1035 L65 1075 M35 1035 L65 1065 M25 1025 L75 1075"/>
+    <path d="M775 1035 L735 1075 M765 1035 L735 1065 M775 1025 L725 1075"/>
+  </g>
+
+  <!-- Watermark in Center -->
+  <g transform="translate(400, 560) rotate(-28)" opacity="0.04" text-anchor="middle">
+    <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="76" font-weight="900" fill="#0B3765" letter-spacing="4">VEDANTA INTERNATIONAL</text>
+    <text y="90" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="44" font-weight="700" fill="#0B3765" letter-spacing="2">OFFICIAL COMPLIANCE RECORD</text>
+  </g>
+
+  <!-- Top Corporate Badge Header -->
+  <rect x="260" y="55" width="280" height="34" rx="17" fill="#DDF3FF" stroke="#65C9F2" stroke-width="1.2"/>
+  <text x="400" y="77" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="12" font-weight="800" fill="#078BC7" text-anchor="middle" letter-spacing="2">GOVERNMENT OF INDIA ACCREDITATION</text>
+
+  <!-- Crest / Authority Emblem Visual -->
+  <circle cx="400" cy="145" r="36" fill="#F0F8FD" stroke="#078BC7" stroke-width="2"/>
+  <circle cx="400" cy="145" r="30" fill="none" stroke="#65C9F2" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="400" y="153" font-size="28" text-anchor="middle">🏢</text>
+
+  <!-- Authority Typography -->
+  <text x="400" y="215" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="15" font-weight="800" fill="#078BC7" text-anchor="middle" letter-spacing="2.5">MINISTRY OF MICRO, SMALL & MEDIUM ENTERPRISES</text>
+  <text x="400" y="238" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="600" fill="#315777" text-anchor="middle" letter-spacing="1">GOVERNMENT OF INDIA ACCREDITATION</text>
+
+  <!-- Divider Line with Diamond Center -->
+  <line x1="160" y1="265" x2="640" y2="265" stroke="#C8E0F0" stroke-width="1.5"/>
+  <line x1="280" y1="265" x2="520" y2="265" stroke="#078BC7" stroke-width="2.5"/>
+  <polygon points="400,259 406,265 400,271 394,265" fill="#078BC7"/>
+
+  <!-- Main Certificate Title -->
+  <text x="400" y="320" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="14" font-weight="700" fill="#315777" text-anchor="middle" letter-spacing="3">THIS IS TO CERTIFY THAT STATUTORY COMPLIANCE IS VERIFIED FOR</text>
+  
+  <text x="400" y="375" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="34" font-weight="800" fill="#0B3765" text-anchor="middle" letter-spacing="0.5">UDYAM REGISTRATION CERTIFICATE</text>
+  
+  <!-- Entity Identification Box -->
+  <rect x="130" y="415" width="540" height="120" rx="10" fill="#F8FBFD" stroke="#C8E0F0" stroke-width="1.5"/>
+  <text x="400" y="445" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#078BC7" text-anchor="middle" letter-spacing="1.5">REGISTERED ENTERPRISE &amp; EXPORTER</text>
+  <text x="400" y="482" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="25" font-weight="800" fill="#0B3765" text-anchor="middle">VEDANTA INTERNATIONAL</text>
+  <text x="400" y="512" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="600" fill="#315777" text-anchor="middle">Global Import &amp; Export Trading Desk • India</text>
+
+  <!-- Statutory Description -->
+  <text x="400" y="575" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="14" font-weight="500" fill="#2D4862" text-anchor="middle">
+    Operates in full conformity with statutory provisions stipulated under:
+  </text>
+  <text x="400" y="602" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="14" font-weight="700" fill="#0B3765" text-anchor="middle">
+    Micro, Small and Medium Enterprises Development Act, 2006
+  </text>
+
+  <!-- Verification Credentials Matrix -->
+  <g transform="translate(130, 635)">
+    <rect x="0" y="0" width="540" height="140" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <line x1="270" y1="0" x2="270" y2="140" stroke="#E2E8F0" stroke-width="1.2"/>
+    <line x1="0" y1="70" x2="540" y2="70" stroke="#E2E8F0" stroke-width="1.2"/>
+
+    <!-- Row 1 Col 1 -->
+    <text x="20" y="30" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" fill="#078BC7" letter-spacing="1">DOCUMENT REGISTRATION</text>
+    <text x="20" y="52" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="700" fill="#0B3765">ENTERPRISE MSME ACCREDITATION</text>
+
+    <!-- Row 1 Col 2 -->
+    <text x="290" y="30" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" fill="#078BC7" letter-spacing="1">RECORD ARCHIVAL STATUS</text>
+    <text x="290" y="52" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="700" fill="#10B981">✓ VERIFIED &amp; ACTIVE ON FILE</text>
+
+    <!-- Row 2 Col 1 -->
+    <text x="20" y="100" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" fill="#078BC7" letter-spacing="1">JURISDICTION</text>
+    <text x="20" y="122" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="600" fill="#315777">Republic of India &amp; Global Trade Desk</text>
+
+    <!-- Row 2 Col 2 -->
+    <text x="290" y="100" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11" font-weight="700" fill="#078BC7" letter-spacing="1">DIRECT INQUIRY VERIFICATION</text>
+    <text x="290" y="122" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="600" fill="#315777">export@vedantainternational.com</text>
+  </g>
+
+  <!-- Official Seal & Ribbon at Bottom Center -->
+  <g transform="translate(400, 880)">
+    <!-- Ribbons -->
+    <path d="M-28 30 L-42 95 L-18 80 L6 95 L-8 30 Z" fill="#0B3765" opacity="0.9"/>
+    <path d="M28 30 L42 95 L18 80 L-6 95 L8 30 Z" fill="#078BC7" opacity="0.9"/>
+    
+    <!-- Outer Starburst / Seal -->
+    <circle cx="0" cy="0" r="48" fill="url(#sealGold)"/>
+    <circle cx="0" cy="0" r="42" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <circle cx="0" cy="0" r="36" fill="#0B3765"/>
+    <text x="0" y="-8" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="9" font-weight="800" fill="#65C9F2" text-anchor="middle" letter-spacing="1.5">OFFICIAL SEAL</text>
+    <text x="0" y="8" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF" text-anchor="middle">VERIFIED</text>
+    <text x="0" y="20" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="8" font-weight="700" fill="#DDF3FF" text-anchor="middle">COMPLIANCE</text>
+  </g>
+
+  <!-- Bottom Notice -->
+  <rect x="130" y="990" width="540" height="38" rx="6" fill="#F0F8FD" stroke="#65C9F2" stroke-width="1"/>
+  <text x="400" y="1014" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#078BC7" text-anchor="middle" letter-spacing="0.5">
+    [ OFFICIAL ARCHIVAL DOCUMENT — ORIGINAL COPY ON RECORD WITH VEDANTA INTERNATIONAL ]
+  </text>
+</svg>

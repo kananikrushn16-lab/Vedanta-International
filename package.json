@@ -1,0 +1,17 @@
+{
+  "name": "vedanta-international-admin-panel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone Admin Panel, Backend & Integration Layer for Vedanta International Website",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "setup-admin": "node backend/src/db/setupAdmin.js",
+    "seed": "node backend/src/db/seed.js",
+    "dev:backend": "node --watch backend/src/server.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "node backend/src/server.js",
+    "export-bundle": "node integration/export-static-bundle.js"
+  }
+}

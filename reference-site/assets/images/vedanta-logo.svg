@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 52" fill="none" width="340" height="52">
+  <!-- Brand Emblem -->
+  <g id="logo-emblem">
+    <!-- Emblem Container -->
+    <rect x="2" y="4" width="44" height="44" rx="10" fill="#123D64" stroke="#0088C8" stroke-width="1.5"/>
+    
+    <!-- Globe Grid Lines -->
+    <circle cx="24" cy="26" r="16" stroke="#C8E0F0" stroke-width="0.8" stroke-dasharray="2 2" opacity="0.45" />
+    <ellipse cx="24" cy="26" rx="8" ry="16" stroke="#C8E0F0" stroke-width="0.8" opacity="0.4" />
+    <line x1="8" y1="26" x2="40" y2="26" stroke="#0088C8" stroke-width="0.9" opacity="0.6" />
+    
+    <!-- Stylized V Monogram for Vedanta -->
+    <path d="M14 16L24 36L34 16H29.5L24 28.5L18.5 16H14Z" fill="#FFFFFF"/>
+    <!-- Dynamic Cyan Global Wave/Compass Node -->
+    <path d="M24 36L28 28.5L30.5 31.5L24 36Z" fill="#0088C8"/>
+    <circle cx="33.5" cy="14" r="2.5" fill="#0088C8"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g id="brand-text">
+    <text x="56" y="27" font-family="'Poppins', sans-serif" font-size="20" font-weight="700" fill="#123D64" letter-spacing="0.5px">VEDANTA</text>
+    <text x="164" y="27" font-family="'Poppins', sans-serif" font-size="20" font-weight="600" fill="#0088C8" letter-spacing="0.5px">INTERNATIONAL</text>
+    <text x="56.5" y="42" font-family="'Inter', sans-serif" font-size="8.8" font-weight="600" fill="#243447" letter-spacing="1.8px" opacity="0.85">PREMIUM GLOBAL IMPORT &amp; EXPORT</text>
+  </g>
+</svg>

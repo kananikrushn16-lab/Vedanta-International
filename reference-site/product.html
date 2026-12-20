@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Export Products Catalog — Vedanta International | Spices, Rice, Pulses</title>
+  <meta name="description" content="Explore Vedanta International's verified export catalog: Indian spices whole &amp; ground, Basmati &amp; Non-Basmati rice, and premium pulses &amp; legumes.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="stylesheet" href="css/style.css?v=20261121d">
+</head>
+<body>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="site-logo" aria-label="Vedanta International Home">
+        <div class="logo-mark">V</div>
+        <div class="logo-text-group">
+          <span class="logo-main-text">VEDANTA <span>INTERNATIONAL</span></span>
+          <span class="logo-sub-text">GLOBAL IMPORT &amp; EXPORT</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Main Navigation">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link" data-i18n="nav_home">Home</a></li>
+          <li><a href="about.html" class="nav-link" data-i18n="nav_about">About Us</a></li>
+          <li><a href="product.html" class="nav-link active" data-i18n="nav_product">Product</a></li>
+          <li><a href="blog.html" class="nav-link" data-i18n="nav_blog">Blog</a></li>
+          <li><a href="contact.html" class="nav-link" data-i18n="nav_contact">Contact Us</a></li>
+        </ul>
+        <div class="header-action-group">
+          <a href="contact.html" class="btn-header-cta" data-i18n="nav_inquire">Inquire Now</a>
+          <div class="lang-selector-wrapper" id="langSelectorWrapper"></div>
+        </div>
+      </nav>
+
+      <button class="mobile-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1. HERO SECTION — VEDANT INTERNATIONAL PRODUCT HERO -->
+  <section class="product-hero-section">
+    <div class="product-hero-overlay"></div>
+    <div class="container">
+      <div class="product-hero-content">
+        <!-- Breadcrumb -->
+        <nav class="product-hero-breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a>
+          <span class="breadcrumb-separator">/</span>
+          <span class="breadcrumb-current">Our Products</span>
+        </nav>
+
+        <!-- Small Label -->
+        <div class="product-hero-badge">
+          GLOBAL TRADE PARTNER
+        </div>
+
+        <!-- Main Heading & Subheading -->
+        <h1 class="product-hero-heading">
+          Our Products
+          <span class="product-hero-subheading">From India to the World</span>
+        </h1>
+
+        <!-- Description -->
+        <p class="product-hero-desc">
+          Quality Products, Global Reach,<br>Building Stronger Trade Together.
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="product-hero-actions">
+          <a href="#productGridSection" class="btn btn-primary">Explore Our Products &rarr;</a>
+          <a href="contact.html" class="btn btn-secondary">Send Inquiry</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Products Catalog Section -->
+  <section id="productGridSection" class="section-padding" style="background-color: var(--color-background); padding-top: 60px;">
+    <div class="container">
+      
+      <!-- Filter Bar -->
+      <div class="product-filter-bar">
+        <div class="filter-pills" role="tablist" aria-label="Product categories">
+          <button class="filter-btn active" data-filter="all">All Products (39)</button>
+          <button class="filter-btn" data-filter="spices">Spices &amp; Seeds (19)</button>
+          <button class="filter-btn" data-filter="rice">Rice Varieties (8)</button>
+          <button class="filter-btn" data-filter="pulses">Pulses &amp; Legumes (12)</button>
+        </div>
+        <div class="filter-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="productSearchInput" placeholder="Search commodity..." aria-label="Search commodity">
+        </div>
+      </div>
+
+      <!-- Live Dynamic Grid -->
+      <div id="productGridContainer" class="products-grid">
+        <!-- Rendered by JavaScript via PRODUCTS_DATA -->
+      </div>
+
+      <!-- No Results Feedback State -->
+      <div id="noResultsState" style="display:none; text-align:center; padding:48px 20px; background-color:var(--color-white); border-radius:12px; border:1.5px solid var(--color-header);">
+        <h3 style="margin-bottom:8px; color:var(--color-heading);">No Commodities Found</h3>
+        <p style="color:var(--color-body); margin-bottom:20px;">We couldn't find any products matching your search criteria. Please adjust your keywords or browse all categories.</p>
+        <button onclick="resetFilters()" class="btn btn-primary btn-sm">Reset Filters</button>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand & Company Information -->
+        <div class="footer-brand">
+          <div class="footer-logo-text">VEDANTA <span>INTERNATIONAL</span></div>
+          <div class="footer-sub-text" style="font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--color-primary); margin-top: -6px; margin-bottom: 12px; text-transform: uppercase;">GLOBAL IMPORT &amp; EXPORT</div>
+          <p>
+            Vedanta International is an India-based import and export trading company. We connect international buyers with quality Indian products and reliable suppliers.
+          </p>
+          <div class="footer-contact-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Corporate Trade Desk, Gujarat &amp; Maharashtra, India</span>
+          </div>
+          <div class="footer-contact-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            <span>export@vedantainternational.com</span>
+          </div>
+        </div>
+
+        <!-- Col 2: Quick Links -->
+        <div>
+          <h4 class="footer-heading">Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="index.html" class="footer-link">Home</a></li>
+            <li><a href="about.html" class="footer-link">About Us</a></li>
+            <li><a href="product.html" class="footer-link">Product Catalog</a></li>
+            <li><a href="blog.html" class="footer-link">Trade Insights &amp; Blog</a></li>
+            <li><a href="contact.html" class="footer-link">Contact &amp; Inquiries</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Export Categories -->
+        <div>
+          <h4 class="footer-heading">Export Categories</h4>
+          <ul class="footer-links">
+            <li><a href="product.html?category=spices" class="footer-link">Spices</a></li>
+            <li><a href="product.html?category=spices" class="footer-link">Spice Powders</a></li>
+            <li><a href="product.html?category=rice" class="footer-link">Basmati Rice</a></li>
+            <li><a href="product.html?category=rice" class="footer-link">Non-Basmati Rice</a></li>
+            <li><a href="product.html?category=pulses" class="footer-link">Pulses</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Market Updates -->
+        <div class="footer-newsletter">
+          <h4 class="footer-heading">Market Updates</h4>
+          <p>Get the latest updates on product prices, market trends and export information.</p>
+          <form class="footer-newsletter-form" onsubmit="event.preventDefault(); alert('Thank you for subscribing to Vedanta International market updates.'); this.reset();">
+            <input type="email" placeholder="Your Business Email" required aria-label="Business Email for Market Updates">
+            <button type="submit" class="btn-footer-cta">Subscribe</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-divider"></div>
+
+      <div class="footer-bottom">
+        <p class="footer-copyright">&copy; 2026 Vedanta International. All Rights Reserved.</p>
+        <div class="footer-legal-links">
+          <a href="about.html">Quality Policy</a>
+          <a href="about.html">Export Terms</a>
+          <a href="contact.html">Support Desk</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Product Details Modal -->
+  <div id="detailsModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <button class="modal-close-btn" aria-label="Close modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <div class="modal-content-inner"></div>
+    </div>
+  </div>
+
+  <script src="js/products-data.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // Product Page Script for Filtering and Rendering
+    let currentFilter = 'all';
+    let currentSearch = '';
+
+    function renderProducts() {
+      const container = document.getElementById('productGridContainer');
+      const noResults = document.getElementById('noResultsState');
+      if (!container) return;
+
+      const filtered = PRODUCTS_DATA.filter(prod => {
+        const matchesCategory = (currentFilter === 'all') || (prod.category === currentFilter);
+        const matchesSearch = prod.name.toLowerCase().includes(currentSearch.toLowerCase()) || 
+                              prod.shortDesc.toLowerCase().includes(currentSearch.toLowerCase()) ||
+                              prod.origin.toLowerCase().includes(currentSearch.toLowerCase());
+        return matchesCategory && matchesSearch;
+      }).sort((a, b) => {
+        const na = String(a.name || '').trim();
+        const nb = String(b.name || '').trim();
+        const ga = /^[0-9]/.test(na) ? 1 : 0;
+        const gb = /^[0-9]/.test(nb) ? 1 : 0;
+        if (ga !== gb) return ga - gb;
+        const c = na.localeCompare(nb, 'en', { sensitivity: 'base', numeric: true });
+        return c !== 0 ? c : na.localeCompare(nb, 'en', { numeric: true });
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        noResults.style.display = 'block';
+        return;
+      }
+
+      noResults.style.display = 'none';
+      const cardHtml = (prod) => `
+        <div class="product-card">
+          <div class="product-thumb">
+            <img src="${prod.image}" alt="${prod.name}" loading="lazy">
+            <span class="product-category-badge">${prod.category.toUpperCase()}</span>
+          </div>
+          <div class="product-info">
+            <h4 class="product-title">${prod.name}</h4>
+            <p class="product-desc">${prod.shortDesc}</p>
+            <div class="product-specs">
+              <span class="spec-pill">${prod.origin.split(',')[0]}</span>
+              <span class="spec-pill">${prod.purity.split('/')[0]}</span>
+              <span class="spec-pill">${prod.moisture}</span>
+            </div>
+            <div class="product-actions">
+              <button onclick="openProductModal('${prod.id}')" class="btn btn-secondary btn-sm">View Details</button>
+              <a href="contact.html?product=${encodeURIComponent(prod.name)}" class="btn btn-primary btn-sm">Inquire Now</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (currentFilter === 'spices') {
+        const isPowder = (pr) => {
+          const sub = String(pr.subcategory || '').toLowerCase();
+          const nm = String(pr.name || '').toLowerCase();
+          if (sub.includes('powder') || sub.includes('blend') || sub.includes('masala')) return true;
+          if (sub.includes('whole') || sub.includes('raw') || sub.includes('seed')) return false;
+          return /\b(powder|blend|masala|ground|dust)\b/.test(nm);
+        };
+        const whole = filtered.filter(pr => !isPowder(pr));
+        const powders = filtered.filter(pr => isPowder(pr));
+        container.className = '';
+        container.innerHTML = [
+          { title: 'Whole Spices', list: whole },
+          { title: 'Spice Powders', list: powders }
+        ].filter(g => g.list.length > 0).map(g => `
+          <div style="margin-bottom: 36px;">
+            <h3 style="margin-bottom: 16px; color: var(--color-heading);">${g.title} (${g.list.length})</h3>
+            <div class="products-grid">${g.list.map(cardHtml).join('')}</div>
+          </div>
+        `).join('');
+      } else {
+        container.className = 'products-grid';
+        container.innerHTML = filtered.map(cardHtml).join('');
+      }
+    }
+
+    function resetFilters() {
+      currentFilter = 'all';
+      currentSearch = '';
+      document.getElementById('productSearchInput').value = '';
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === 'all');
+      });
+      renderProducts();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check URL search parameters (e.g., ?category=spices)
+      const urlParams = new URLSearchParams(window.location.search);
+      const catParam = urlParams.get('category');
+      if (catParam && ['spices', 'pulses', 'rice'].includes(catParam.toLowerCase())) {
+        currentFilter = catParam.toLowerCase();
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-filter') === currentFilter);
+        });
+      }
+
+      renderProducts();
+
+      // Filter button clicks
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.getAttribute('data-filter');
+          renderProducts();
+        });
+      });
+
+      // Search input typing
+      const searchInput = document.getElementById('productSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          currentSearch = e.target.value.trim();
+          renderProducts();
+        });
+      }
+    });
+  </script>
+  <script src="js/translations.js"></script>
+  <script src="js/multilingual.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 48" fill="none" width="280" height="48">
+  <!-- Brand Emblem -->
+  <g id="logo-mark">
+    <!-- Emblem Background -->
+    <rect x="2" y="4" width="40" height="40" rx="10" fill="#123D64" stroke="#0088C8" stroke-width="1.5"/>
+    
+    <!-- Subtle Globe Grid -->
+    <circle cx="22" cy="24" r="14" stroke="#C8E0F0" stroke-width="0.8" stroke-dasharray="2 2" opacity="0.45" />
+    <ellipse cx="22" cy="24" rx="7" ry="14" stroke="#C8E0F0" stroke-width="0.8" opacity="0.4" />
+    <line x1="8" y1="24" x2="36" y2="24" stroke="#C8E0F0" stroke-width="0.8" opacity="0.4" />
+    
+    <!-- Stylized MK Monogram -->
+    <!-- Letter M -->
+    <path d="M10 33V15H14.5L18.5 23.5L22.5 15H27V33H23.5V20.5L19.5 28.5H17.5L13.5 20.5V33H10Z" fill="#FFFFFF"/>
+    <!-- Letter K in Primary Cyan Accent -->
+    <path d="M24 22.5L30 15H34.5L27.5 23.8L35 33H30.2L24 25.5V22.5Z" fill="#0088C8"/>
+    <!-- Global Compass Node -->
+    <circle cx="30" cy="13.5" r="2.2" fill="#0088C8"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g id="wordmark">
+    <text x="52" y="23" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="16.5" font-weight="800" fill="#123D64" letter-spacing="0.5px">M K INTERNATIONAL</text>
+    <text x="52.5" y="37" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="8.8" font-weight="700" fill="#0088C8" letter-spacing="1.2px">YOUR PARTNER IN GLOBAL TRADE.</text>
+  </g>
+</svg>
