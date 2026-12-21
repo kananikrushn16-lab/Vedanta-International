@@ -2160,6 +2160,207 @@ export function ensureContactDetailsUpdated(db) {
   }
 }
 
+export function ensureSeoAuditOptimizations(db) {
+  const FAQ_SECTION = {
+    id: 'home-faq',
+    type: 'faq',
+    selector: '#home-faq',
+    name: 'Frequently Asked Questions',
+    visible: true,
+    order: 6,
+    controls: {
+      hasBadge: true,
+      hasHeading: true,
+      hasSubheading: false,
+      hasParagraphs: true,
+      hasButtons: false,
+      hasImages: false,
+      hasItems: true,
+      hasStats: false,
+      imageMode: 'none',
+    },
+    content: {
+      badge: 'Common Questions',
+      heading: 'Frequently Asked Questions',
+      subheading: '',
+      paragraphs: [
+        'Key answers regarding Indian spices, pulses, and rice export sourcing, shipping ports, and commercial inquiries with Vedanta International.',
+      ],
+      buttons: [],
+      items: [
+        {
+          question: 'What agricultural commodities does Vedanta International export?',
+          answer: 'Vedanta International exports Indian whole and ground spices, Basmati and Non-Basmati rice varieties, and cleaned pulses and legumes tailored for international wholesale buyers and importers.',
+        },
+        {
+          question: 'Which Indian ports do you ship export orders from?',
+          answer: 'Shipments are coordinated from major Indian maritime gateways including Mundra Port, Kandla Port, and Nhava Sheva (JNPT) depending on product origin and destination port routing.',
+        },
+        {
+          question: 'What trade terms (Incoterms) are supported for bulk export inquiries?',
+          answer: 'We coordinate international trade inquiries under standard commercial terms such as FOB (Free On Board), CIF (Cost, Insurance and Freight), CFR (Cost and Freight), and EXW based on buyer requirements.',
+        },
+        {
+          question: 'Are private label and custom export packaging options available to discuss?',
+          answer: 'Yes, buyers can discuss custom brand labelling, logo placement, and commercial packaging formats including PP woven sacks, jute bags, Kraft paper bags, cartons, and BoPP bags through our inquiry desk.',
+        },
+        {
+          question: 'How does Vedanta International handle product inquiries and sample review?',
+          answer: 'International buyers can submit product and destination details through our inquiry form. Our trade team reviews availability, arranges product samples where applicable, and coordinates documentation through delivery.',
+        },
+        {
+          question: 'How can importers request a commercial quotation?',
+          answer: 'You can click Inquire Now or visit our Contact Us page to submit your product name, country, contact number, and requirement details for a direct response from our trade desk.',
+        },
+      ],
+      stats: [],
+    },
+    images: [],
+    design: {
+      backgroundColor: '#FFFFFF',
+      textColor: '#315777',
+      headingColor: '#0B3765',
+      fontFamily: 'Poppins',
+      alignment: 'center',
+    },
+    layout: {
+      paddingTop: '80px',
+      paddingBottom: '80px',
+      maxWidth: '1240px',
+      sectionWidth: '100%',
+    },
+    responsive: {},
+  };
+
+  const fixBrandInString = (s) => {
+    if (typeof s !== 'string') return s;
+    if (/\.(?:png|jpg|jpeg|webp|svg|gif|css|js|pdf|zip)$/i.test(s.trim())) return s;
+    if (s.includes('/assets/') || s.includes('assets/')) return s;
+    return s.replace(/\bVedant International\b/gi, 'Vedanta International');
+  };
+
+  const walkFix = (v) => {
+    if (typeof v === 'string') return fixBrandInString(v);
+    if (Array.isArray(v)) return v.map(walkFix);
+    if (v && typeof v === 'object') {
+      const out = {};
+      for (const [k, val] of Object.entries(v)) out[k] = walkFix(val);
+      return out;
+    }
+    return v;
+  };
+
+  try {
+    const now = new Date().toISOString();
+
+    // 1. Ensure Home FAQ section, Product H1 ("Indian Spices, Rice & Pulses Exporter"), Blog H2 ("Latest Articles"), and brand consistency on pages
+    const pageRows = db.prepare('SELECT id, slug, title, description, draft_sections, published_sections, draft_seo, published_seo FROM pages').all();
+    const updPage = db.prepare('UPDATE pages SET title = ?, description = ?, draft_sections = ?, published_sections = ?, draft_seo = ?, published_seo = ?, updated_at = ? WHERE id = ?');
+
+    for (const p of pageRows) {
+      let dSecs = JSON.parse(p.draft_sections || '[]');
+      let pSecs = JSON.parse(p.published_sections || '[]');
+      let dSeo = JSON.parse(p.draft_seo || '{}');
+      let pSeo = JSON.parse(p.published_seo || '{}');
+      let title = fixBrandInString(p.title || '');
+      let desc = fixBrandInString(p.description || '');
+
+      const transformSections = (secs) => {
+        if (!Array.isArray(secs)) return secs;
+        let next = walkFix(secs);
+        if (p.slug === 'home' && !next.some((s) => s.type === 'faq')) {
+          next.push(structuredClone(FAQ_SECTION));
+        }
+        if (p.slug === 'products') {
+          next = next.map((s) => {
+            if (s.type === 'hero' && (s.content?.heading === 'Our Products' || s.content?.heading === 'Export-Grade Indian Agro Products')) {
+              return { ...s, content: { ...s.content, heading: 'Indian Spices, Rice & Pulses Exporter' } };
+            }
+            if (s.content?.heading === 'Select a Commodity Category') {
+              return { ...s, content: { ...s.content, heading: 'Explore Our Product Categories' } };
+            }
+            return s;
+          });
+        }
+        if (p.slug === 'blog') {
+          next = next.map((s) => {
+            if ((s.id === 'blog-grid' || s.type === 'blog-grid') && s.content?.heading === 'Trade Insights & Articles') {
+              return { ...s, content: { ...s.content, heading: 'Latest Articles' } };
+            }
+            return s;
+          });
+        }
+        return next;
+      };
+
+      dSecs = transformSections(dSecs);
+      pSecs = transformSections(pSecs);
+      dSeo = walkFix(dSeo);
+      pSeo = walkFix(pSeo);
+
+      if (p.slug === 'home') {
+        if (!dSeo.canonicalUrl || /index\.html$/i.test(dSeo.canonicalUrl)) dSeo.canonicalUrl = 'https://vedantainternational.com/';
+        if (!pSeo.canonicalUrl || /index\.html$/i.test(pSeo.canonicalUrl)) pSeo.canonicalUrl = 'https://vedantainternational.com/';
+      }
+
+      const dSecsStr = JSON.stringify(dSecs);
+      const pSecsStr = JSON.stringify(pSecs);
+      const dSeoStr = JSON.stringify(dSeo);
+      const pSeoStr = JSON.stringify(pSeo);
+      if (
+        title !== p.title || desc !== p.description ||
+        dSecsStr !== p.draft_sections || pSecsStr !== p.published_sections ||
+        dSeoStr !== p.draft_seo || pSeoStr !== p.published_seo
+      ) {
+        updPage.run(title, desc, dSecsStr, pSecsStr, dSeoStr, pSeoStr, now, p.id);
+      }
+    }
+
+    // 2. Fix brand spelling in site_configs, blogs, products, and product_categories
+    for (const row of db.prepare('SELECT key, draft_value, published_value FROM site_configs').all()) {
+      let nextD = walkFix(JSON.parse(row.draft_value || '{}'));
+      let nextP = walkFix(JSON.parse(row.published_value || '{}'));
+      if (row.key === 'global_seo') {
+        const defaultRobots = 'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /private/\nSitemap: https://vedantainternational.com/sitemap.xml\n';
+        if (!String(nextD.robotsTxt || '').includes('/login')) nextD.robotsTxt = defaultRobots;
+        if (!String(nextP.robotsTxt || '').includes('/login')) nextP.robotsTxt = defaultRobots;
+      }
+      const ds = JSON.stringify(nextD);
+      const ps = JSON.stringify(nextP);
+      if (ds !== row.draft_value || ps !== row.published_value) {
+        db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, updated_at = ? WHERE key = ?').run(ds, ps, now, row.key);
+      }
+    }
+
+    for (const row of db.prepare('SELECT id, draft_data, published_data FROM blogs').all()) {
+      const ds = row.draft_data ? JSON.stringify(walkFix(JSON.parse(row.draft_data))) : null;
+      const ps = row.published_data ? JSON.stringify(walkFix(JSON.parse(row.published_data))) : null;
+      if (ds !== row.draft_data || ps !== row.published_data) {
+        db.prepare('UPDATE blogs SET draft_data = ?, published_data = ?, updated_at = ? WHERE id = ?').run(ds, ps, now, row.id);
+      }
+    }
+
+    for (const row of db.prepare('SELECT id, draft_data, published_data FROM products').all()) {
+      const ds = row.draft_data ? JSON.stringify(walkFix(JSON.parse(row.draft_data))) : null;
+      const ps = row.published_data ? JSON.stringify(walkFix(JSON.parse(row.published_data))) : null;
+      if (ds !== row.draft_data || ps !== row.published_data) {
+        db.prepare('UPDATE products SET draft_data = ?, published_data = ?, updated_at = ? WHERE id = ?').run(ds, ps, now, row.id);
+      }
+    }
+
+    for (const row of db.prepare('SELECT id, seo_json, draft_data, published_data FROM product_categories').all()) {
+      const sj = row.seo_json ? JSON.stringify(walkFix(JSON.parse(row.seo_json))) : '{}';
+      const ds = row.draft_data ? JSON.stringify(walkFix(JSON.parse(row.draft_data))) : null;
+      const ps = row.published_data ? JSON.stringify(walkFix(JSON.parse(row.published_data))) : null;
+      if (sj !== row.seo_json || ds !== row.draft_data || ps !== row.published_data) {
+        db.prepare('UPDATE product_categories SET seo_json = ?, draft_data = ?, published_data = ?, updated_at = ? WHERE id = ?').run(sj, ds, ps, now, row.id);
+      }
+    }
+  } catch (err) {
+    console.warn('[SEO Audit Sync Warning]', err?.message || err);
+  }
+}
+
 const isDirect = process.argv[1] && process.argv[1].endsWith('seed.js');
 if (isDirect) {
   const force = process.argv.includes('--force');

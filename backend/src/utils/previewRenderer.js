@@ -24,6 +24,8 @@ import {
   buildBreadcrumbSchema,
   buildProductSchema,
   buildFaqSchema,
+  buildAboutPageSchema,
+  buildArticleSchema,
 } from './schemaBuilder.js';
 import { getActiveSocialLinks } from './socialConfig.js';
 import { annotatePageElements, compileElementStyleCss } from './elementStyling.js';
@@ -1193,6 +1195,25 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   if (globalSeo?.contactSchemaEnabled !== false && pageSlug === 'contact') {
     $('head').append(`<script type="application/ld+json">${JSON.stringify(buildContactSchema(localSeo, siteSettings))}</script>`);
   }
+  if (pageSlug === 'about') {
+    $('head').append(`<script type="application/ld+json">${JSON.stringify(buildAboutPageSchema(siteSettings, pageRow))}</script>`);
+  }
+  if (globalSeo?.articleSchemaEnabled !== false && pageSlug === 'blog') {
+    const blogRows = db.prepare("SELECT slug, status, draft_data, published_data FROM blogs ORDER BY created_at DESC").all();
+    const articleSchemas = [];
+    for (const br of blogRows) {
+      if (mode === 'published' && (br.status !== 'published' || !br.published_data)) continue;
+      try {
+        const bd = JSON.parse(mode === 'published' ? br.published_data : (br.draft_data || br.published_data || '{}'));
+        if (bd.status === 'published' && bd.title && bd.slug) {
+          articleSchemas.push(buildArticleSchema(bd, siteSettings));
+        }
+      } catch {}
+    }
+    if (articleSchemas.length > 0) {
+      $('head').append(`<script type="application/ld+json">${JSON.stringify(articleSchemas)}</script>`);
+    }
+  }
   if (globalSeo?.breadcrumbSchemaEnabled !== false) {
     $('head').append(`<script type="application/ld+json">${JSON.stringify(buildBreadcrumbSchema(pageRow, seo, siteSettings))}</script>`);
   }
@@ -1721,6 +1742,43 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
         })();
       </script>
     `);
+  }
+
+  if (!visual) {
+    // Performance optimizations: preconnect font origins, preload LCP hero background, defer classic scripts, lazy-load below-fold images
+    if (!$('link[rel="preconnect"][href="https://fonts.googleapis.com"]').length) {
+      $('head').append('<link rel="preconnect" href="https://fonts.googleapis.com">');
+    }
+    if (!$('link[rel="preconnect"][href="https://fonts.gstatic.com"]').length) {
+      $('head').append('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+    }
+    const HERO_PRELOAD_MAP = {
+      home: 'assets/images/01_HOME_PAGE/Vedant_Home_Hero_Background_HD.jpg',
+      about: 'assets/images/02_ABOUT_US/Vedant_About_Us_Background_HD.png',
+      products: 'assets/images/03_PRODUCT_PAGE/MK_Product_Hero_Quality_Books_2048px.png',
+      blog: 'assets/images/04_BLOG_PAGE/Vedant_Blog_Hero_Original_2048x768.png',
+      contact: 'assets/images/05_CONTACT_US/Vedant_Contact_Clean_Background_FullHD.jpg',
+    };
+    const heroRel = HERO_PRELOAD_MAP[pageSlug];
+    if (heroRel) {
+      const heroPrefix = assetPrefix.endsWith('/') ? assetPrefix : `${assetPrefix}/`;
+      const heroHref = `${heroPrefix}${heroRel}`;
+      if (!$(`link[rel="preload"][as="image"][href="${heroHref}"]`).length) {
+        $('head').append(`<link rel="preload" as="image" href="${heroHref}" fetchpriority="high">`);
+      }
+    }
+    $('script[src]').each((_, el) => {
+      const type = ($(el).attr('type') || '').toLowerCase();
+      if (type === 'module' || type === 'application/ld+json') return;
+      if (!$(el).attr('defer') && !$(el).attr('async')) {
+        $(el).attr('defer', '');
+      }
+    });
+    $('img').each((_, im) => {
+      if (!$(im).attr('decoding')) $(im).attr('decoding', 'async');
+      const inHero = $(im).closest('.home-hero-section, .page-hero-section, .hero-section').length > 0;
+      if (!inHero && !$(im).attr('loading')) $(im).attr('loading', 'lazy');
+    });
   }
 
   if (!visual && $('body').length) {

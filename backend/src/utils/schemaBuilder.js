@@ -195,6 +195,51 @@ export function buildCategoryCollectionSchema(category, products = [], siteSetti
   };
 }
 
+export function buildAboutPageSchema(siteSettings = {}, pageRow = {}) {
+  const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    name: pageRow.title || 'About Vedanta International | Indian Export Company',
+    description: pageRow.description || 'Learn about Vedanta International, our business approach, Indian agricultural product sourcing and commitment to international trade.',
+    url: `${baseUrl}/about.html`,
+    isPartOf: { '@id': `${baseUrl}/#website` },
+    about: { '@id': `${baseUrl}/#organization` },
+  };
+}
+
+export function buildArticleSchema(blog = {}, siteSettings = {}) {
+  const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+  const slug = String(blog.slug || '').trim();
+  const articleUrl = blog.seo?.canonicalUrl || `${baseUrl}/blog/${slug}.html`;
+  const img = blog.image
+    ? (/^https?:\/\//i.test(blog.image) ? blog.image : `${baseUrl}/${String(blog.image).replace(/^\/+/, '')}`)
+    : `${baseUrl}/assets/images/04_BLOG_PAGE/Vedant_Blog_Hero_Original_2048x768.png`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: blog.title || 'Vedanta International Trade Insight',
+    description: blog.seo?.metaDescription || blog.shortDesc || '',
+    image: img,
+    datePublished: String(blog.date || new Date().toISOString()).slice(0, 10),
+    author: {
+      '@type': 'Organization',
+      name: blog.author || 'Vedanta International Trade Desk',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Vedanta International',
+      url: baseUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${baseUrl}/assets/images/vedanta-logo.svg`,
+      },
+    },
+    mainEntityOfPage: articleUrl,
+    url: articleUrl,
+  };
+}
+
 export function validateJsonLdSchema(schema) {
   const errors = [];
   const warnings = [];

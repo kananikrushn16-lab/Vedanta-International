@@ -5,7 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { config, ROOT_DIR } from './config.js';
 import { getDb } from './db/database.js';
-import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings, ensureFooterMatchesHeaderColor, ensureContactDetailsUpdated } from './db/seed.js';
+import { seedAll, ensureCategoryCatalogueDefaults, ensureAdvancedSeoSeeds, ensureProductPageSections, ensureContactPageConfig, ensureCatalogDisplaySettings, ensureInquirySettings, ensureFooterMatchesHeaderColor, ensureContactDetailsUpdated, ensureSeoAuditOptimizations } from './db/seed.js';
 import { ensureSocialMediaDefaults } from './utils/socialConfig.js';
 import { ensureAdminFromEnv } from './db/setupAdmin.js';
 import { attachSession } from './middleware/auth.js';
@@ -40,14 +40,23 @@ import { startPublishingScheduler } from './utils/publishingManager.js';
 const app = express();
 app.set('trust proxy', 1); // Required behind Hostinger / Nginx / LiteSpeed HTTPS reverse proxy
 
-// Enforce HTTPS (301 permanent redirect) in production when behind a reverse proxy
+// Enforce HTTPS + canonical apex host (301 permanent redirect from http:// and www.) in production
 app.use((req, res, next) => {
   if (config.nodeEnv === 'production' && config.cookieSecure) {
-    const host = String(req.headers.host || '');
+    const host = String(req.headers.host || '').trim();
     const isLocalHost = /^localhost(?::|$)|^127\.0\.0\.1(?::|$)/i.test(host);
     const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-    if (!isLocalHost && req.path !== '/api/health' && fwdProto === 'http') {
-      return res.redirect(301, `https://${host}${req.originalUrl}`);
+    if (!isLocalHost && req.path !== '/api/health') {
+      let canonicalHost = host;
+      try {
+        const pubUrl = new URL(config.publicSiteOrigin || 'https://vedantainternational.com');
+        if (!pubUrl.hostname.startsWith('www.') && host.toLowerCase().startsWith('www.')) {
+          canonicalHost = pubUrl.host;
+        }
+      } catch {}
+      if (fwdProto === 'http' || canonicalHost !== host) {
+        return res.redirect(301, `https://${canonicalHost}${req.originalUrl}`);
+      }
     }
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -67,6 +76,7 @@ ensureCatalogDisplaySettings(db);
 ensureInquirySettings(db);
 ensureFooterMatchesHeaderColor(db);
 ensureContactDetailsUpdated(db);
+ensureSeoAuditOptimizations(db);
 try {
   ensureAdminFromEnv(db);
 } catch (err) {
@@ -333,8 +343,16 @@ app.get(['/', '/:pagePath'], (req, res, next) => {
   }
 });
 
-// Serve the untouched public website at root (/, /about.html, /product.html, /blog.html, /contact.html)
-app.use(express.static(config.referenceSiteDir));
+// Serve public static assets (CSS, JS, optimized images) with proper browser caching while keeping HTML fresh
+app.use(express.static(config.referenceSiteDir, {
+  setHeaders(res, filePath) {
+    if (/\.(css|js|jpg|jpeg|png|webp|svg|woff2?|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    } else if (/\.html$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache, max-age=0');
+    }
+  },
+}));
 
 // Capture real 404 hits for SEO 404 Error Monitoring
 app.use((req, res, next) => {

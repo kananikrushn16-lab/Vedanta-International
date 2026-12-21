@@ -727,7 +727,7 @@ export function renderBulkSupplySectionHtml(sec, { assetPrefix = '/' } = {}) {
       <article class="vi-bulk-card" style="${escapeHtml(cardStyle)}">
         ${resolved ? `
           <div class="vi-bulk-media" style="${escapeHtml(mediaStyle)}">
-            <img src="${escapeHtml(resolved)}" alt="${escapeHtml(slot.alt || item.imageAlt || item.title)}" decoding="async" data-cms-el="image" data-cms-img-slot="card-${idx}" style="${escapeHtml(imgStyle)}">
+            <img src="${escapeHtml(resolved)}" alt="${escapeHtml(slot.alt || item.imageAlt || item.title)}" width="1152" height="864" loading="lazy" decoding="async" data-cms-el="image" data-cms-img-slot="card-${idx}" style="${escapeHtml(imgStyle)}">
           </div>
         ` : ''}
         <div class="vi-bulk-body" style="${escapeHtml(bodyStyle)}">
@@ -833,7 +833,7 @@ export function renderPrivateLabelSectionHtml(sec, { assetPrefix = '/' } = {}) {
           ${resolved ? `
             <div class="vi-pl-media-col" style="${escapeHtml(mediaColStyle)}">
               <div class="vi-pl-media-frame" style="${escapeHtml(mediaFrameStyle)}">
-                <img src="${escapeHtml(resolved)}" alt="${escapeHtml(slot.alt || 'Private label food packaging featuring custom-branded spice pouches, rice bags, and pulses retail packaging for international buyers')}" decoding="async" data-cms-el="image" data-cms-img-slot="${escapeHtml(slot.slot || 'featured')}" style="${escapeHtml(imgStyle)}">
+                <img src="${escapeHtml(resolved)}" alt="${escapeHtml(slot.alt || 'Private label food packaging featuring custom-branded spice pouches, rice bags, and pulses retail packaging for international buyers')}" width="1152" height="864" loading="lazy" decoding="async" data-cms-el="image" data-cms-img-slot="${escapeHtml(slot.slot || 'featured')}" style="${escapeHtml(imgStyle)}">
               </div>
             </div>
           ` : ''}
@@ -950,7 +950,7 @@ export function renderProductInquirySectionHtml(db, sec, { mode = 'published', a
                 ${renderSubtleWorldMapSvg()}
                 ${resolvedImg ? `
                   <div class="vi-inq-trade-visual" style="${escapeHtml(tradeVisualFrameStyle)}">
-                    <img src="${escapeHtml(resolvedImg)}" alt="${escapeHtml(slot.alt || 'Global trade network for Indian spices exporter, Indian rice exporter, and pulses export from India')}" decoding="async" data-cms-el="image" data-cms-img-slot="${escapeHtml(slot.slot || 'trade-visual')}" style="${escapeHtml(tradeVisualImgStyle)}">
+                    <img src="${escapeHtml(resolvedImg)}" alt="${escapeHtml(slot.alt || 'Global trade network for Indian spices exporter, Indian rice exporter, and pulses export from India')}" width="1152" height="864" loading="lazy" decoding="async" data-cms-el="image" data-cms-img-slot="${escapeHtml(slot.slot || 'trade-visual')}" style="${escapeHtml(tradeVisualImgStyle)}">
                   </div>
                 ` : ''}
               </div>
