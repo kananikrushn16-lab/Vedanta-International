@@ -1248,7 +1248,7 @@ function buildProductCardPayload(p, { categorySlug, categoryName, assetPrefix, i
     categoryName,
     subcategory: (p.subcategory || '').trim(),
     image: resolveCatalogAssetUrl(p.image, assetPrefix),
-    imageAlt: p.imageAlt || p.name,
+    imageAlt: p.imageAlt || `${p.name} — ${categoryName} Export Product by Vedanta International`,
     shortDesc: p.shortDesc || '',
     origin: p.origin || '',
     varieties: p.varieties || '',
@@ -1271,7 +1271,7 @@ function renderCatalogProductCardHtml(item, filterAttr = 'subcat') {
   return `
     <article class="vi-prod-card" data-filter-val="${escapeHtml(String(filterVal || '').toLowerCase())}">
       <a href="${escapeHtml(item.href)}" class="vi-prod-thumb">
-        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt)}" loading="lazy">
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt)}" loading="lazy" width="400" height="260">
         <span class="vi-prod-badge">${escapeHtml(badgeLabel)}</span>
       </a>
       <div class="vi-prod-body">
@@ -1364,7 +1364,7 @@ function buildInteractiveProductsGridScript({
           ].filter(Boolean);
           return '<article class="vi-prod-card">' +
             '<a href="' + esc(p.href) + '" class="vi-prod-thumb">' +
-              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy">' +
+              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy" width="400" height="260">' +
               '<span class="vi-prod-badge">' + esc(badge) + '</span>' +
             '</a>' +
             '<div class="vi-prod-body">' +
@@ -1468,7 +1468,7 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
     return `
       <article class="vi-category-card" data-category-slug="${escapeHtml(cat.slug)}">
         <a href="${catHref}" class="vi-category-media" aria-label="Explore ${escapeHtml(cat.name)} Export Products">
-          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat.imageAlt || cat.name)}" loading="lazy">
+          <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cat.imageAlt || `${cat.name} Export Collection — Vedanta International`)}" loading="lazy" width="600" height="375">
           <div class="vi-category-media-overlay"></div>
           <span class="vi-category-count-badge">${cat.productCount} Export ${cat.productCount === 1 ? 'Product' : 'Products'}</span>
         </a>
@@ -1548,7 +1548,7 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
       <div class="container">
         <div class="vi-cat-section-head">
           <span class="vi-cat-pill">International B2B Export Catalogue</span>
-          <h2 class="vi-cat-title">Select a Commodity Category</h2>
+          <h2 class="vi-cat-title">Explore Our Product Categories</h2>
           <p class="vi-cat-subtitle">
             Browse our structured Indian agricultural export portfolio. Select a category below to open its dedicated product listing page, inspect verified grading details, and request commercial quotations.
           </p>
@@ -1667,7 +1667,7 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
           ].filter(Boolean);
           return '<article class="vi-prod-card" data-filter-val="' + esc(p.category) + '">' +
             '<a href="' + esc(p.href) + '" class="vi-prod-thumb">' +
-              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy">' +
+              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy" width="400" height="260">' +
               '<span class="vi-prod-badge">' + esc(badge) + '</span>' +
             '</a>' +
             '<div class="vi-prod-body">' +
@@ -2042,7 +2042,7 @@ export function buildCategoryPageHtmlContent(category, { assetPrefix = '/', isAd
           ].filter(Boolean);
           return '<article class="vi-prod-card">' +
             '<a href="' + esc(p.href) + '" class="vi-prod-thumb">' +
-              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy">' +
+              '<img src="' + esc(p.image) + '" alt="' + esc(p.imageAlt) + '" loading="lazy" width="400" height="260">' +
               '<span class="vi-prod-badge">' + esc(badge) + '</span>' +
             '</a>' +
             '<div class="vi-prod-body">' +
@@ -2281,7 +2281,7 @@ export function buildProductDetailHtmlContent(product, category, relatedProducts
             return `
               <article class="vi-prod-card">
                 <a href="${href}" class="vi-prod-thumb">
-                  <img src="${escapeHtml(resolveCatalogAssetUrl(rp.image, assetPrefix))}" alt="${escapeHtml(rp.imageAlt || rp.name)}" loading="lazy">
+                  <img src="${escapeHtml(resolveCatalogAssetUrl(rp.image, assetPrefix))}" alt="${escapeHtml(rp.imageAlt || `${rp.name} — ${category.name} Export Product`)}" loading="lazy" width="400" height="260">
                   <span class="vi-prod-badge">${escapeHtml(rp.subcategory || category.name)}</span>
                 </a>
                 <div class="vi-prod-body">
@@ -2320,7 +2320,7 @@ export function buildProductDetailHtmlContent(product, category, relatedProducts
         <div class="vi-pd-showcase-card">
           <div>
             <div class="vi-pd-gallery-main">
-              <img id="viPdMainImg" src="${escapeHtml(allImages[0] || '')}" alt="${escapeHtml(product.imageAlt || product.name)}">
+              <img id="viPdMainImg" src="${escapeHtml(allImages[0] || '')}" alt="${escapeHtml(product.imageAlt || `${product.name} — ${category.name} Exported by Vedanta International`)}" width="600" height="450">
             </div>
             ${thumbsHtml}
           </div>

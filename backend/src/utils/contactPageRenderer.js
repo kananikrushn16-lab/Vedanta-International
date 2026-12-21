@@ -5,7 +5,7 @@ export const CONTACT_PAGE_CSS = `
   <style id="vedanta-contact-page-css">
     /* =========================================================================
        CONTACT US PAGE: BUSINESS INQUIRY FORM + OUR COMPANY DETAILS
-       Vedant International Palette (#DDF3FF, #FFFFFF, #078BC7, #0B3765, #315777, #65C9F2)
+       Vedanta International Palette (#DDF3FF, #FFFFFF, #078BC7, #0B3765, #315777, #65C9F2)
        ========================================================================= */
     .vi-cform-section {
       background-color: #FFFFFF;
@@ -534,7 +534,7 @@ export function renderContactPageSectionsHtml(contactCfg = {}) {
     <section id="business-inquiry-form" class="vi-cform-section" data-cms-section="contact-business-form" data-cms-label="Business Inquiry Form">
       <div class="container">
         <div class="vi-ch-head">
-          <h2 class="vi-ch-title" data-cms-el="heading">${escapeHtml(formCfg.heading || 'Business Inquiry Form')}</h2>
+          <h2 class="vi-ch-title" data-cms-el="heading">${escapeHtml(formCfg.heading || 'Business Inquiry')}</h2>
           <p class="vi-ch-subtitle" data-cms-el="paragraph" data-cms-p-idx="0">${escapeHtml(formCfg.subtitle || 'Send us your business requirements and we will get back to you soon.')}</p>
         </div>
 
@@ -1109,7 +1109,7 @@ export function renderContactPageSectionsHtml(contactCfg = {}) {
     <section id="company-details" class="vi-cdetails-section" data-cms-section="contact-company-details" data-cms-label="Our Company Details">
       <div class="container">
         <div class="vi-ch-head">
-          <h2 class="vi-ch-title" data-cms-el="heading">${escapeHtml(detailsCfg.heading || 'Our Company Details')}</h2>
+          <h2 class="vi-ch-title" data-cms-el="heading">${escapeHtml(detailsCfg.heading || 'Contact Information')}</h2>
         </div>
         <div class="vi-cd-grid">
           ${cardHtmlList}

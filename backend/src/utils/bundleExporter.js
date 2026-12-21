@@ -24,7 +24,15 @@ function readModeConfig(db, key, mode = 'published') {
 }
 
 export function buildEffectiveRobotsTxt(globalSeo = {}) {
-  const base = String(globalSeo.robotsTxt || 'User-agent: *\nAllow: /\n').trimEnd();
+  let base = String(globalSeo.robotsTxt || 'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\n').trimEnd();
+  if (!/Disallow:\s*\/admin/i.test(base)) {
+    const lines = base.split(/\r?\n/);
+    const smIdx = lines.findIndex((l) => /^Sitemap:/i.test(l));
+    const rules = ['Disallow: /admin/', 'Disallow: /admin', 'Disallow: /api/'];
+    if (smIdx >= 0) lines.splice(smIdx, 0, ...rules);
+    else lines.push(...rules);
+    base = lines.join('\n');
+  }
   const ai = globalSeo.aiSeo;
   if (!ai || !ai.applyCrawlerRulesToRobots) return `${base}\n`;
   const bots = [
@@ -53,7 +61,7 @@ export function generateLlmsTxt(db, mode = 'published') {
     `> ${globalSeo?.aiSeo?.entitySummary || 'India-based B2B exporter of Indian spices, pulses, and Basmati & Non-Basmati rice.'}`,
     '',
     '## Core Pages',
-    `- Home: ${baseUrl}/index.html`,
+    '- Home: ' + `${baseUrl}/`,
     `- About Us: ${baseUrl}/about.html`,
     `- Products: ${baseUrl}/product.html`,
     `- Blog: ${baseUrl}/blog.html`,
@@ -87,7 +95,7 @@ export function generateSitemapXml(db, mode = 'published') {
       try { seo = JSON.parse(mode === 'published' ? p.published_seo : p.draft_seo); } catch {}
       if (seo.robotsIndex === 'noindex') continue;
       urls.push({
-        loc: `${baseUrl}/${p.file_name}`,
+        loc: p.slug === 'home' ? `${baseUrl}/` : `${baseUrl}/${p.file_name}`,
         changefreq: p.slug === 'home' || p.slug === 'blog' || p.slug === 'products' ? 'weekly' : 'monthly',
         priority: p.slug === 'home' ? '1.0' : p.slug === 'products' || p.slug === 'blog' ? '0.9' : '0.8',
         lastmod: (p.published_at || new Date().toISOString()).slice(0, 10),

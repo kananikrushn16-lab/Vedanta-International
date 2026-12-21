@@ -3676,6 +3676,7 @@ textarea.form-control {
   padding: 20px 24px;
 }
 
+.faq-item h3,
 .faq-item h4 {
   font-size: 17px;
   font-weight: 600;
@@ -4316,6 +4317,7 @@ textarea.form-control {
   box-shadow: 0 4px 14px rgba(7, 139, 199, 0.25);
 }
 
+.author-info h3,
 .author-info h5 {
   font-family: var(--font-heading);
   font-size: 16.5px;

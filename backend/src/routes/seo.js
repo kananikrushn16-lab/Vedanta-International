@@ -756,7 +756,10 @@ router.get('/audit', async (_req, res) => {
           return;
         }
         const cleanRef = rawRef.split('?')[0].split('#')[0];
-        const diskTarget = path.join(config.referenceSiteDir, cleanRef);
+        if (cleanRef === '/' || cleanRef.startsWith('/products')) {
+          return;
+        }
+        const diskTarget = path.join(config.referenceSiteDir, cleanRef.replace(/^\//, ''));
         if (!fs.existsSync(diskTarget)) {
           brokenLinks.push({ sourcePage: p.title, file: p.file_name, tag: el.tagName, target: rawRef, status: 'Missing File' });
         }

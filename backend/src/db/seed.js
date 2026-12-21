@@ -227,7 +227,7 @@ export const DEFAULT_CATALOGUE_CATEGORIES = [
     imageAlt: 'Vedanta International Indian Spices Export Catalogue',
     sort_order: 1,
     seo: {
-      seoTitle: 'Indian Spices Wholesaler & Bulk Exporter | Spices — Vedanta International',
+      seoTitle: 'Indian Spices Bulk Exporter | Vedanta International',
       metaDescription: 'Explore export-grade whole spices, culinary seeds, and fine spice powders from India. Sortex-cleaned lots shipped globally in FCL containers.',
       urlSlug: 'products/spices',
       h1Heading: 'Indian Spices',
@@ -253,7 +253,7 @@ export const DEFAULT_CATALOGUE_CATEGORIES = [
     imageAlt: 'Vedanta International Indian Pulses and Legumes Export Catalogue',
     sort_order: 2,
     seo: {
-      seoTitle: 'Indian Pulses, Chickpeas & Dal Bulk Exporter | Pulses — Vedanta International',
+      seoTitle: 'Indian Pulses & Dal Exporter | Vedanta International',
       metaDescription: 'Source export-quality Kabuli chickpeas, Toor dal, Masoor dal, Urad, Moong, and specialty beans from trusted Indian exporters.',
       urlSlug: 'products/pulses',
       h1Heading: 'Indian Pulses',
@@ -279,7 +279,7 @@ export const DEFAULT_CATALOGUE_CATEGORIES = [
     imageAlt: 'Vedanta International Indian Basmati and Non-Basmati Rice Export Catalogue',
     sort_order: 3,
     seo: {
-      seoTitle: 'Basmati & Non-Basmati Rice Exporter from India | Rice — Vedanta International',
+      seoTitle: 'Basmati & Non-Basmati Rice Exporter | Vedanta International',
       metaDescription: 'Export-grade 1121 Basmati, 1509, 1718, IR-64, and PR-11 rice from India. Raw, Steam, White Sella, and Golden Sella shipped globally.',
       urlSlug: 'products/rice',
       h1Heading: 'Indian Rice',
@@ -619,11 +619,13 @@ export function seedAll({ force = false } = {}) {
         isVisible: true,
         sortOrder: idx + 1,
         seo: {
-          seoTitle: `${p.name} Export Quality & Specifications | Vedanta International`,
-          metaDescription: p.shortDesc,
+          seoTitle: `${p.name} | Vedanta International`.slice(0, 60),
+          metaDescription: `Source ${p.name} from ${p.origin} with Vedanta International. ${p.shortDesc}`.slice(0, 158),
           urlSlug: `products/${p.category}/${p.id}`,
+          focusKeyword: `${p.name} exporter India`,
           keywords: `${p.name}, Indian ${p.category} exporter, ${p.origin}`,
-          imageAlt: `${p.name} Export Grade`,
+          additionalKeywords: `${p.name} wholesale, ${p.category} supplier India`,
+          imageAlt: `${p.name} — ${p.category} exported by Vedanta International`,
           canonicalUrl: `https://vedantainternational.com/products/${p.category}/${p.id}`,
           ogTitle: `${p.name} — Vedanta International`,
           ogDescription: p.shortDesc,

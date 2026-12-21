@@ -32,7 +32,7 @@ export const PRODUCT_EXTENSIONS_CSS = `
   <style id="vedanta-product-extensions-css">
     /* =========================================================================
        PRODUCT PAGE EXTENSIONS: BULK SUPPLY, PRIVATE LABEL & PRODUCT INQUIRY
-       Matches Vedant International Palette (#DDF3FF, #FFFFFF, #078BC7, #0B3765, #315777, #65C9F2)
+       Matches Vedanta International Palette (#DDF3FF, #FFFFFF, #078BC7, #0B3765, #315777, #65C9F2)
        ========================================================================= */
     .vi-ext-section {
       position: relative;

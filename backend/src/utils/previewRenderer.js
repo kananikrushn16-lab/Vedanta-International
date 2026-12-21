@@ -23,6 +23,7 @@ import {
   buildContactSchema,
   buildBreadcrumbSchema,
   buildProductSchema,
+  buildFaqSchema,
 } from './schemaBuilder.js';
 import { getActiveSocialLinks } from './socialConfig.js';
 import { annotatePageElements, compileElementStyleCss } from './elementStyling.js';
@@ -36,6 +37,10 @@ import {
   CONTACT_PAGE_CSS,
   renderContactPageSectionsHtml,
 } from './contactPageRenderer.js';
+
+function baseUrlForHead(siteSettings = {}) {
+  return (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+}
 
 function getConfigVal(db, key, mode = 'draft') {
   const row = db.prepare('SELECT draft_value, published_value FROM site_configs WHERE key = ?').get(key);
@@ -519,44 +524,45 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     }
   });
 
-  // Apply SEO tags
+  // Apply SEO tags (deduplicated to guarantee clean <head> without duplicate tags)
+  const defaultCanonical = pageSlug === 'home' ? `${baseUrlForHead(siteSettings)}/` : `${baseUrlForHead(siteSettings)}/${pageRow.file_name}`;
   if (seo.seoTitle) $('title').text(seo.seoTitle);
+  $('meta[name="description"]').remove();
   if (seo.metaDescription) {
-    let metaDesc = $('meta[name="description"]');
-    if (!metaDesc.length) {
-      $('head').append(`<meta name="description" content="${seo.metaDescription.replace(/"/g, '&quot;')}">`);
-    } else {
-      metaDesc.attr('content', seo.metaDescription);
-    }
+    $('head').append(`<meta name="description" content="${seo.metaDescription.replace(/"/g, '&quot;')}">`);
   }
-  if (seo.canonicalUrl) {
-    if ($('link[rel="canonical"]').length) $('link[rel="canonical"]').attr('href', seo.canonicalUrl);
-    else $('head').append(`<link rel="canonical" href="${seo.canonicalUrl}">`);
-  }
+  $('link[rel="canonical"]').remove();
+  $('head').append(`<link rel="canonical" href="${seo.canonicalUrl || defaultCanonical}">`);
+
+  $('meta[name="robots"]').remove();
   const robotsVal = `${seo.robotsIndex || 'index'}, ${seo.robotsFollow || 'follow'}`;
   $('head').append(`<meta name="robots" content="${robotsVal}">`);
 
   // Keywords, Open Graph & Twitter Card tags
+  $('meta[name="keywords"]').remove();
   const kwCombined = [seo.focusKeyword, seo.additionalKeywords].filter(Boolean).join(', ');
   if (kwCombined) {
     $('head').append(`<meta name="keywords" content="${kwCombined.replace(/"/g, '&quot;')}">`);
   }
-  const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+  const baseUrl = baseUrlForHead(siteSettings);
   const ogImgFull = seo.ogImage
     ? (seo.ogImage.startsWith('http') ? seo.ogImage : `${baseUrl}/${seo.ogImage.replace(/^\//, '')}`)
     : '';
+  $('meta[property^="og:"]').remove();
   const ogTags = [
+    ['og:site_name', siteSettings.websiteName || 'Vedanta International'],
     ['og:title', seo.ogTitle || seo.seoTitle || pageRow.title],
     ['og:description', seo.ogDescription || seo.metaDescription || ''],
     ['og:type', 'website'],
-    ['og:url', seo.canonicalUrl || `${baseUrl}/${pageRow.file_name}`],
+    ['og:url', seo.canonicalUrl || defaultCanonical],
     ...(ogImgFull ? [['og:image', ogImgFull]] : []),
   ];
   for (const [prop, val] of ogTags) {
-    if (val && !$(`meta[property="${prop}"]`).length) {
+    if (val) {
       $('head').append(`<meta property="${prop}" content="${String(val).replace(/"/g, '&quot;')}">`);
     }
   }
+  $('meta[name^="twitter:"]').remove();
   const twCard = seo.twitterCard || 'summary_large_image';
   $('head').append(`<meta name="twitter:card" content="${twCard}">`);
   if (seo.twitterTitle || seo.ogTitle || seo.seoTitle) {
@@ -565,19 +571,23 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   if (seo.twitterDescription || seo.ogDescription || seo.metaDescription) {
     $('head').append(`<meta name="twitter:description" content="${String(seo.twitterDescription || seo.ogDescription || seo.metaDescription).replace(/"/g, '&quot;')}">`);
   }
+  if (ogImgFull) {
+    $('head').append(`<meta name="twitter:image" content="${ogImgFull.replace(/"/g, '&quot;')}">`);
+  }
 
   // International SEO Hreflang tags
+  $('link[rel="alternate"][hreflang]').remove();
   if (intlSeo?.hreflangEnabled !== false && Array.isArray(intlSeo?.markets)) {
     const enabledMarkets = intlSeo.markets.filter((m) => m.enabled !== false && m.hreflang);
     const seenHreflangs = new Set();
     for (const m of enabledMarkets) {
       if (seenHreflangs.has(m.hreflang)) continue;
       seenHreflangs.add(m.hreflang);
-      const targetHref = m.canonicalUrl || `${baseUrl}/${pageRow.file_name}`;
+      const targetHref = m.canonicalUrl || defaultCanonical;
       $('head').append(`<link rel="alternate" hreflang="${m.hreflang}" href="${targetHref}">`);
     }
     if (intlSeo.defaultHreflang) {
-      $('head').append(`<link rel="alternate" hreflang="${intlSeo.defaultHreflang}" href="${seo.canonicalUrl || `${baseUrl}/${pageRow.file_name}`}">`);
+      $('head').append(`<link rel="alternate" hreflang="${intlSeo.defaultHreflang}" href="${seo.canonicalUrl || defaultCanonical}">`);
     }
   }
 
@@ -680,7 +690,7 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     const iconsHtml = activeSocial.links
       .map(
         (item) =>
-          `<a href="${escapeAttr(item.href)}" class="vi-social-btn vi-social-${escapeAttr(item.key)}" style="--vi-hover-bg: ${escapeAttr(item.hoverBackground)}; --vi-hover-shadow: ${escapeAttr(item.hoverShadow)};" target="_blank" rel="noopener noreferrer" aria-label="Follow Vedant International on ${escapeAttr(item.label)}" title="${escapeAttr(item.label)}${item.handle ? ` (${escapeAttr(item.handle)})` : ''}">${item.iconSvg}</a>`
+          `<a href="${escapeAttr(item.href)}" class="vi-social-btn vi-social-${escapeAttr(item.key)}" style="--vi-hover-bg: ${escapeAttr(item.hoverBackground)}; --vi-hover-shadow: ${escapeAttr(item.hoverShadow)};" target="_blank" rel="noopener noreferrer" aria-label="Follow Vedanta International on ${escapeAttr(item.label)}" title="${escapeAttr(item.label)}${item.handle ? ` (${escapeAttr(item.handle)})` : ''}">${item.iconSvg}</a>`
       )
       .join('');
     const followHtml = `
@@ -761,6 +771,33 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
         </section>
       `;
       $renderedSec = $(heroHtml);
+      const footerEl = $('footer.site-footer');
+      if (footerEl.length) footerEl.before($renderedSec);
+      else $('body').append($renderedSec);
+    } else if (sec.type === 'faq') {
+      const faqItems = Array.isArray(sec.content?.items) ? sec.content.items : [];
+      const faqHtml = `
+        <section id="${sec.id || 'home-faq'}" class="section-padding" data-cms-section="${sec.id}" style="background-color: var(--color-white);">
+          <div class="container">
+            <div class="section-header text-center">
+              ${sec.content?.badge ? `<span class="section-tag" data-cms-el="badge">${sec.content.badge}</span>` : ''}
+              <h2 class="section-title" data-cms-el="heading">${sec.content?.heading || 'Frequently Asked Questions'}</h2>
+              ${Array.isArray(sec.content?.paragraphs) && sec.content.paragraphs[0]
+                ? `<p class="section-description" data-cms-el="paragraph" data-cms-p-idx="0">${sec.content.paragraphs[0]}</p>`
+                : ''}
+            </div>
+            <div class="faq-grid">
+              ${faqItems.map((it) => `
+                <article class="faq-item">
+                  <h3>${it.question || it.title || ''}</h3>
+                  <p>${it.answer || it.description || ''}</p>
+                </article>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+      $renderedSec = $(faqHtml);
       const footerEl = $('footer.site-footer');
       if (footerEl.length) footerEl.before($renderedSec);
       else $('body').append($renderedSec);
@@ -914,7 +951,49 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
           .join('')
       );
     }
+
+    // Ensure sequential H2 headings for Blog Categories & Latest Articles
+    const catSecCont = $('.blog-category-section .container').first();
+    if (catSecCont.length && !catSecCont.find('h2').length) {
+      catSecCont.prepend('<h2 style="font-size:18px;font-weight:700;color:var(--color-heading);margin:0 0 12px;">Blog Categories</h2>');
+    }
+    const entriesSecCont = $('.blog-entries-section .container').first();
+    if (entriesSecCont.length && !entriesSecCont.find('h2').length) {
+      entriesSecCont.prepend('<h2 class="section-title" style="font-size:26px;margin-bottom:24px;">Latest Articles</h2>');
+    }
   }
+
+  // Normalize sequential heading hierarchy (H1 -> H2 -> H3) without changing visual classes
+  $('h4.product-title, h4.why-title').each((_, el) => {
+    const $el = $(el);
+    $el.replaceWith(`<h3 class="${$el.attr('class') || ''}">${$el.html()}</h3>`);
+  });
+  if (pageSlug === 'about') {
+    const vmSec = $('.vision-mission-grid').closest('section');
+    if (vmSec.length) {
+      vmSec.find('.section-header h2.section-title').each((_, el) => {
+        const $el = $(el);
+        $el.replaceWith(`<p class="section-title" style="margin-bottom:12px;">${$el.html()}</p>`);
+      });
+      vmSec.find('h3.vm-title').each((_, el) => {
+        const $el = $(el);
+        $el.replaceWith(`<h2 class="${$el.attr('class') || 'vm-title'}">${$el.html()}</h2>`);
+      });
+    }
+  }
+  // Ensure direct canonical links (eliminate internal 301 redirect hops to /products/:category)
+  $('a[href^="product.html?category="]').each((_, a) => {
+    const href = $(a).attr('href') || '';
+    const m = href.match(/category=([a-z0-9-]+)/i);
+    if (m) $(a).attr('href', `/products/${m[1].toLowerCase()}`);
+  });
+  // Normalize any legacy Blog JSON-LD org name from reference template
+  $('script[type="application/ld+json"]').each((_, el) => {
+    const txt = $(el).html() || '';
+    if (/Vedant International/i.test(txt)) {
+      $(el).html(txt.replace(/Vedant International/gi, 'Vedanta International'));
+    }
+  });
 
   // Annotate all sections, nested cards/points/icons/boxes, and footer with deterministic data-cms-node & data-cms-group
   annotatePageElements($);
@@ -1116,6 +1195,13 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   }
   if (globalSeo?.breadcrumbSchemaEnabled !== false) {
     $('head').append(`<script type="application/ld+json">${JSON.stringify(buildBreadcrumbSchema(pageRow, seo, siteSettings))}</script>`);
+  }
+  const faqSection = sortedSections.find((s) => s.type === 'faq' && s.visible !== false && Array.isArray(s.content?.items));
+  if (faqSection) {
+    const faqSchema = buildFaqSchema(faqSection.content.items);
+    if (faqSchema) {
+      $('head').append(`<script type="application/ld+json">${JSON.stringify(faqSchema)}</script>`);
+    }
   }
   if (globalSeo?.productSchemaEnabled !== false && pageSlug === 'products') {
     const prodRows = db.prepare('SELECT draft_data, published_data, is_visible FROM products').all()

@@ -83,7 +83,7 @@ export function buildBreadcrumbSchema(pageRow, seo = {}, siteSettings = {}) {
       '@type': 'ListItem',
       position: 1,
       name: 'Home',
-      item: `${baseUrl}/index.html`,
+      item: `${baseUrl}/`,
     },
   ];
   if (pageRow.slug !== 'home') {
@@ -98,6 +98,23 @@ export function buildBreadcrumbSchema(pageRow, seo = {}, siteSettings = {}) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: items,
+  };
+}
+
+export function buildFaqSchema(faqs = []) {
+  const valid = (Array.isArray(faqs) ? faqs : []).filter((f) => f?.question && f?.answer);
+  if (valid.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: valid.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.answer,
+      },
+    })),
   };
 }
 
@@ -119,6 +136,10 @@ export function buildProductSchema(product, siteSettings = {}) {
     category: categorySlug,
     brand: {
       '@type': 'Brand',
+      name: siteSettings.websiteName || 'Vedanta International',
+    },
+    manufacturer: {
+      '@type': 'Organization',
       name: siteSettings.websiteName || 'Vedanta International',
     },
     url: product.seo?.canonicalUrl && !product.seo.canonicalUrl.includes('product.html?')

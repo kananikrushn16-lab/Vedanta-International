@@ -37,7 +37,7 @@ function sendSmtpMail({ host, port, secure, user, pass, from, to, subject, text 
       () => `RCPT TO:<${to}>\r\n`,
       () => `DATA\r\n`,
       () =>
-        `From: "Vedant International" <${from}>\r\n` +
+        `From: "Vedanta International" <${from}>\r\n` +
         `To: <${to}>\r\n` +
         `Subject: ${subject}\r\n` +
         `Content-Type: text/plain; charset=utf-8\r\n` +
@@ -118,9 +118,9 @@ export async function dispatchBusinessInquiryNotification(db, { inquiryId, recip
   const id = `eml_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const now = new Date().toISOString();
 
-  const subject = `[Vedant International] New Business Inquiry (${inquiryId}) — ${inquiryData.productName}`;
+  const subject = `[Vedanta International] New Business Inquiry (${inquiryId}) — ${inquiryData.productName}`;
   const bodyText = [
-    `Vedant International — New Customer Inquiry (${inquiryId})`,
+    `Vedanta International — New Customer Inquiry (${inquiryId})`,
     `--------------------------------------------------`,
     ...buildCompleteInquiryLines(inquiryId, inquiryData, now),
   ].join('\n');
@@ -168,7 +168,7 @@ export async function dispatchMobileInquiryNotification(db, { inquiryId, recipie
   const now = new Date().toISOString();
 
   const messageText = [
-    `*Vedant International — New Customer Inquiry (${inquiryId})*`,
+    `*Vedanta International — New Customer Inquiry (${inquiryId})*`,
     ...buildCompleteInquiryLines(inquiryId, inquiryData, now),
   ].join('\n');
 
