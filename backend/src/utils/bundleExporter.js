@@ -23,16 +23,56 @@ function readModeConfig(db, key, mode = 'published') {
   }
 }
 
-export function buildEffectiveRobotsTxt(globalSeo = {}) {
-  let base = String(globalSeo.robotsTxt || 'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\n').trimEnd();
-  if (!/Disallow:\s*\/admin/i.test(base)) {
-    const lines = base.split(/\r?\n/);
-    const smIdx = lines.findIndex((l) => /^Sitemap:/i.test(l));
-    const rules = ['Disallow: /admin/', 'Disallow: /admin', 'Disallow: /api/'];
-    if (smIdx >= 0) lines.splice(smIdx, 0, ...rules);
-    else lines.push(...rules);
-    base = lines.join('\n');
+function escapeXml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function toIsoDate(raw, fallbackIso) {
+  const s = String(raw || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (s) {
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
   }
+  const fb = new Date(fallbackIso || Date.now());
+  return (!Number.isNaN(fb.getTime()) ? fb : new Date()).toISOString().slice(0, 10);
+}
+
+export function buildEffectiveRobotsTxt(globalSeo = {}, websiteUrl = 'https://vedantainternational.com') {
+  const cleanSiteUrl = String(websiteUrl || 'https://vedantainternational.com').trim().replace(/\/$/, '');
+  const sitemapLine = `Sitemap: ${cleanSiteUrl}/sitemap.xml`;
+  let base = String(
+    globalSeo.robotsTxt ||
+      `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /private/\n${sitemapLine}\n`
+  ).trimEnd();
+
+  const lines = base.split(/\r?\n/);
+  const requiredDisallows = [
+    'Disallow: /admin/',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    'Disallow: /login',
+    'Disallow: /dashboard',
+    'Disallow: /private/',
+  ];
+  const missingRules = requiredDisallows.filter(
+    (rule) => !lines.some((l) => l.trim().toLowerCase() === rule.toLowerCase())
+  );
+  if (missingRules.length > 0) {
+    const smIdx = lines.findIndex((l) => /^Sitemap:/i.test(l.trim()));
+    if (smIdx >= 0) lines.splice(smIdx, 0, ...missingRules);
+    else lines.push(...missingRules);
+  }
+  if (!lines.some((l) => /^Sitemap:\s*https?:\/\//i.test(l.trim()))) {
+    lines.push(sitemapLine);
+  }
+  base = lines.join('\n');
+
   const ai = globalSeo.aiSeo;
   if (!ai || !ai.applyCrawlerRulesToRobots) return `${base}\n`;
   const bots = [
@@ -42,11 +82,11 @@ export function buildEffectiveRobotsTxt(globalSeo = {}) {
     ['PerplexityBot', ai.allowPerplexityBot !== false],
     ['Google-Extended', ai.allowGoogleExtended !== false],
   ];
-  const lines = [base, '', '# AI Crawler Rules (Managed in Admin SEO Management)'];
+  const outLines = [base, '', '# AI Crawler Rules (Managed in Admin SEO Management)'];
   for (const [ua, allow] of bots) {
-    lines.push(`User-agent: ${ua}`, allow ? 'Allow: /' : 'Disallow: /');
+    outLines.push(`User-agent: ${ua}`, allow ? 'Allow: /' : 'Disallow: /');
   }
-  return `${lines.join('\n')}\n`;
+  return `${outLines.join('\n')}\n`;
 }
 
 export function generateLlmsTxt(db, mode = 'published') {
@@ -86,19 +126,41 @@ export function generateSitemapXml(db, mode = 'published') {
   };
 
   const urls = [];
+  const seenLocs = new Set();
+  const isPrivatePath = (u) => {
+    try {
+      const p = new URL(u).pathname;
+      return /^\/(admin|login|dashboard|private|api)(\/|$)/i.test(p);
+    } catch {
+      return false;
+    }
+  };
+  const addUrl = (entry) => {
+    const rawLoc = String(entry.loc || '').trim();
+    if (!rawLoc || isPrivatePath(rawLoc)) return;
+    const normalizedLoc = rawLoc.replace(/\/index\.html$/i, '/');
+    if (seenLocs.has(normalizedLoc)) return;
+    seenLocs.add(normalizedLoc);
+    urls.push({
+      loc: normalizedLoc,
+      lastmod: toIsoDate(entry.lastmod),
+      changefreq: entry.changefreq || 'monthly',
+      priority: entry.priority || '0.8',
+    });
+  };
 
   if (smCfg.includePages !== false) {
-    const pages = db.prepare('SELECT slug, file_name, is_published, draft_seo, published_seo, published_at FROM pages ORDER BY sort_order ASC').all()
+    const pages = db.prepare('SELECT slug, file_name, is_published, draft_seo, published_seo, published_at, updated_at FROM pages ORDER BY sort_order ASC').all()
       .filter((p) => p.is_published === 1);
     for (const p of pages) {
       let seo = {};
       try { seo = JSON.parse(mode === 'published' ? p.published_seo : p.draft_seo); } catch {}
-      if (seo.robotsIndex === 'noindex') continue;
-      urls.push({
+      if (/noindex/i.test(String(seo.robotsIndex || ''))) continue;
+      addUrl({
         loc: p.slug === 'home' ? `${baseUrl}/` : `${baseUrl}/${p.file_name}`,
         changefreq: p.slug === 'home' || p.slug === 'blog' || p.slug === 'products' ? 'weekly' : 'monthly',
         priority: p.slug === 'home' ? '1.0' : p.slug === 'products' || p.slug === 'blog' ? '0.9' : '0.8',
-        lastmod: (p.published_at || new Date().toISOString()).slice(0, 10),
+        lastmod: p.published_at || p.updated_at,
       });
     }
   }
@@ -114,12 +176,12 @@ export function generateSitemapXml(db, mode = 'published') {
         const d = mode === 'published' && c.published_data ? JSON.parse(c.published_data) : JSON.parse(c.draft_data || '{}');
         seo = { ...JSON.parse(c.seo_json || '{}'), ...(d.seo || {}) };
       } catch {}
-      if (seo.robotsIndex === 'noindex') continue;
-      urls.push({
+      if (/noindex/i.test(String(seo.robotsIndex || ''))) continue;
+      addUrl({
         loc: `${baseUrl}/products/${c.slug}`,
         changefreq: 'weekly',
         priority: '0.85',
-        lastmod: (c.published_at || c.updated_at || new Date().toISOString()).slice(0, 10),
+        lastmod: c.published_at || c.updated_at,
       });
     }
   }
@@ -129,34 +191,36 @@ export function generateSitemapXml(db, mode = 'published') {
       .filter((r) => r.is_visible === 1 && visibleCatSet.has(r.category) && (mode === 'draft' || r.published_data));
     for (const p of products) {
       const data = JSON.parse(mode === 'published' && p.published_data ? p.published_data : p.draft_data);
-      if (data.isVisible === false || data.seo?.robotsIndex === 'noindex') continue;
-      urls.push({
+      if (data.isVisible === false || /noindex/i.test(String(data.seo?.robotsIndex || ''))) continue;
+      addUrl({
         loc: `${baseUrl}/products/${data.category || p.category}/${data.slug || p.slug}`,
         changefreq: 'monthly',
         priority: '0.8',
-        lastmod: (p.published_at || p.updated_at || new Date().toISOString()).slice(0, 10),
+        lastmod: p.published_at || p.updated_at,
       });
     }
   }
 
   if (smCfg.includeBlogs !== false) {
-    const blogs = db.prepare('SELECT slug, status, draft_data, published_data, published_at FROM blogs ORDER BY created_at DESC').all();
+    const blogs = db.prepare('SELECT slug, status, draft_data, published_data, published_at, updated_at FROM blogs ORDER BY created_at DESC').all();
     for (const b of blogs) {
-      const data = JSON.parse(mode === 'published' && b.published_data ? b.published_data : b.draft_data);
-      if (data.status === 'published' && data.seo?.robotsIndex !== 'noindex') {
-        urls.push({
-          loc: `${baseUrl}/blog/${data.slug}.html`,
-          changefreq: 'monthly',
-          priority: '0.7',
-          lastmod: (data.date || b.published_at || new Date().toISOString()).slice(0, 10),
-        });
-      }
+      if (mode === 'published' && (b.status !== 'published' || !b.published_data)) continue;
+      const data = JSON.parse(mode === 'published' ? b.published_data : (b.draft_data || b.published_data || '{}'));
+      if (data.status !== 'published' || /noindex/i.test(String(data.seo?.robotsIndex || ''))) continue;
+      const slug = String(data.slug || b.slug || '').trim();
+      if (!slug) continue;
+      addUrl({
+        loc: `${baseUrl}/blog/${slug}.html`,
+        changefreq: 'monthly',
+        priority: '0.7',
+        lastmod: toIsoDate(data.date, b.published_at || b.updated_at),
+      });
     }
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map(
-      (u) => `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+      (u) => `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${escapeXml(u.lastmod)}</lastmod>\n    <changefreq>${escapeXml(u.changefreq)}</changefreq>\n    <priority>${escapeXml(u.priority)}</priority>\n  </url>`
     )
     .join('\n')}\n</urlset>\n`;
 }

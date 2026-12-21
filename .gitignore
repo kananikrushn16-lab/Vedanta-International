@@ -7,3 +7,5 @@ frontend/dist/
 integration/published-bundle/
 *.log
 .DS_Store
+vedant-international-website.zip
+*.lnk

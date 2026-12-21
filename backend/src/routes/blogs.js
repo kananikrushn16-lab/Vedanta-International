@@ -239,6 +239,10 @@ router.put('/:id', requireCsrf, (req, res) => {
     WHERE id = ?
   `).run(updated.slug, updated.category, status, scheduledAt, JSON.stringify(updated), now, row.id);
 
+  if (row.status === 'published' && status !== 'published') {
+    exportPublishedIntegrationBundle(db);
+  }
+
   recordVersion(db, {
     id: `vh_${crypto.randomUUID().slice(0, 8)}`,
     entityType: 'blog',

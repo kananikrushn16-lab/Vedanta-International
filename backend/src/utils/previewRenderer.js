@@ -1937,3 +1937,128 @@ export function renderProductCatalogueDetailPage(db, { categorySlug, productSlug
 
   return $.html();
 }
+
+export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://vedantainternational.com' } = {}) {
+  const cleanBase = String(baseUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+  const slug = String(blogData?.slug || '').trim();
+  const seo = blogData?.seo || {};
+  const $ = cheerio.load(rawHtml);
+
+  const pageTitle = seo.seoTitle || `${blogData?.title || 'Blog Article'} | Vedanta International`;
+  const metaDesc = seo.metaDescription || blogData?.shortDesc || '';
+  const canonicalUrl =
+    seo.canonicalUrl && /^https?:\/\//i.test(seo.canonicalUrl)
+      ? seo.canonicalUrl
+      : `${cleanBase}/blog/${slug}.html`;
+  const robotsVal = `${seo.robotsIndex || 'index'}, ${seo.robotsFollow || 'follow'}`;
+
+  $('title').text(pageTitle);
+  const upsertMeta = (attr, key, val) => {
+    if (!val) return;
+    let el = $(`meta[${attr}="${key}"]`);
+    if (el.length) el.attr('content', val);
+    else $('head').append(`  <meta ${attr}="${key}" content="${cheerio.load('<a/>')('a').attr('x', val).attr('x').replace(/"/g, '&quot;')}">\n`);
+  };
+  upsertMeta('name', 'description', metaDesc);
+  upsertMeta('name', 'robots', robotsVal);
+  upsertMeta('property', 'og:title', seo.ogTitle || pageTitle);
+  upsertMeta('property', 'og:description', seo.ogDescription || metaDesc);
+  upsertMeta('property', 'og:url', canonicalUrl);
+
+  const linkCan = $('link[rel="canonical"]');
+  if (linkCan.length) linkCan.attr('href', canonicalUrl);
+  else $('head').append(`  <link rel="canonical" href="${canonicalUrl}">\n`);
+
+  return $.html();
+}
+
+export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPrefix = '/' }) {
+  const row = db.prepare('SELECT * FROM blogs WHERE slug = ?').get(blogSlug);
+  if (!row) return null;
+  if (mode === 'published' && (row.status !== 'published' || !row.published_data)) return null;
+
+  const blogData = JSON.parse(mode === 'published' ? row.published_data : (row.draft_data || row.published_data || '{}'));
+  if (!blogData || !blogData.slug) return null;
+
+  const settingsRow = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'website_settings'").get();
+  const siteSettings = settingsRow
+    ? JSON.parse(mode === 'published' ? settingsRow.published_value : settingsRow.draft_value)
+    : {};
+  const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+
+  const staticBlogFile = path.join(config.referenceSiteDir, 'blog', `${blogData.slug}.html`);
+  if (fs.existsSync(staticBlogFile) && blogSlug === row.slug) {
+    // Preserve bespoke static layout & TOC for existing blog pages while syncing canonical/robots/meta
+    const staticHtml = fs.readFileSync(staticBlogFile, 'utf8');
+    return syncBlogPostSeoHtml(staticHtml, blogData, { baseUrl });
+  }
+
+  // Render dynamically created blog posts from Admin Panel using reference blog layout
+  const templatePath = path.join(config.referenceSiteDir, 'blog', 'indian-cumin-seeds.html');
+  const templateHtml = fs.existsSync(templatePath) ? fs.readFileSync(templatePath, 'utf8') : '';
+  if (!templateHtml) return null;
+
+  const $ = cheerio.load(templateHtml);
+  $('nav[aria-label="Breadcrumb"] ol.breadcrumb-list li').eq(4).find('a')
+    .attr('href', `../blog.html?category=${encodeURIComponent(blogData.category || 'Products')}`)
+    .text(blogData.category || 'Products');
+  $('nav[aria-label="Breadcrumb"] ol.breadcrumb-list li.active').text(blogData.title || '');
+
+  $('.article-cat-badge').text(blogData.category || 'Products');
+  $('.article-date-meta').text(blogData.dateFormatted || blogData.date || '');
+  $('.article-read-meta').text(blogData.readTime || '5 min read');
+  $('h1.article-main-title').text(blogData.title || '');
+  $('p.article-main-lead').text(blogData.shortDesc || '');
+
+  const imgSrc = String(blogData.image || 'assets/images/blog/indian-cumin-seeds.jpg').replace(/^\/+/, '');
+  const resolvedImgSrc = assetPrefix === '/' ? `/${imgSrc}` : `${assetPrefix}${imgSrc}`;
+  $('.article-featured-img-frame img')
+    .attr('src', resolvedImgSrc)
+    .attr('alt', blogData.imageAlt || blogData.seo?.imageAlt || blogData.title || 'Vedanta International');
+
+  // Inject rich HTML body and rebuild Table of Contents from headings
+  const $body = $('article.article-rich-text');
+  const authorBox = $body.find('.article-author-box').clone();
+  $body.empty().append(blogData.content || `<p>${blogData.shortDesc || ''}</p>`);
+  if (authorBox.length) $body.append(authorBox);
+
+  const $tocUl = $('nav.toc-nav ul');
+  if ($tocUl.length) {
+    $tocUl.empty();
+    $body.find('h2, h3').each((_, el) => {
+      const text = $(el).text().trim();
+      if (!text || $(el).closest('.article-author-box').length) return;
+      let id = $(el).attr('id');
+      if (!id) {
+        id = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        $(el).attr('id', id);
+      }
+      const cls = el.tagName.toLowerCase() === 'h3' ? ' style="padding-left: 18px;"' : '';
+      $tocUl.append(`<li${cls}><a href="#${id}">${text}</a></li>\n`);
+    });
+  }
+
+  // Normalize ../ links when served at /blog/<slug>.html vs preview
+  const canonicalUrl = blogData.seo?.canonicalUrl || `${baseUrl}/blog/${blogData.slug}.html`;
+  $('script[type="application/ld+json"]').each((_, el) => {
+    try {
+      const parsed = JSON.parse($(el).html() || '{}');
+      if (parsed['@type'] === 'BlogPosting' || parsed['@type'] === 'Article') {
+        parsed.headline = blogData.title;
+        parsed.description = blogData.seo?.metaDescription || blogData.shortDesc || '';
+        parsed.mainEntityOfPage = canonicalUrl;
+        parsed.url = canonicalUrl;
+        $(el).text(JSON.stringify(parsed, null, 2));
+      } else if (parsed['@type'] === 'BreadcrumbList' && Array.isArray(parsed.itemListElement)) {
+        const last = parsed.itemListElement[parsed.itemListElement.length - 1];
+        if (last) {
+          last.name = blogData.title;
+          last.item = canonicalUrl;
+        }
+        $(el).text(JSON.stringify(parsed, null, 2));
+      }
+    } catch {}
+  });
+
+  return syncBlogPostSeoHtml($.html(), blogData, { baseUrl });
+}

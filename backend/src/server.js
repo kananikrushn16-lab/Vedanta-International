@@ -13,6 +13,7 @@ import {
   renderWebsitePage,
   renderCategoryCataloguePage,
   renderProductCatalogueDetailPage,
+  renderBlogPostPage,
 } from './utils/previewRenderer.js';
 import { syncAlphabeticalProductOrders } from './utils/catalogRenderer.js';
 import { generateSitemapXml, buildEffectiveRobotsTxt, generateLlmsTxt } from './utils/bundleExporter.js';
@@ -121,6 +122,12 @@ app.get('/favicon.ico', (_req, res) => {
 app.use('/preview-assets', express.static(config.referenceSiteDir, { fallthrough: true }));
 app.use('/uploads', express.static(config.uploadsDir));
 
+// Prevent search engines from indexing admin, login, dashboard, API, or private URLs
+app.use(['/admin', '/api', '/login', '/dashboard', '/private'], (_req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'Vedanta International Admin API' });
@@ -153,6 +160,7 @@ if (fs.existsSync(frontendDist)) {
   app.use('/admin/assets', express.static(path.join(frontendDist, 'assets'), { fallthrough: false }));
   app.use('/admin', express.static(frontendDist, { index: false, redirect: false }));
   app.get(['/admin', '/admin/', '/admin/*'], (_req, res) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.sendFile(path.join(frontendDist, 'index.html'));
   });
 }
@@ -160,14 +168,18 @@ if (fs.existsSync(frontendDist)) {
 // Dynamic SEO endpoints: /sitemap.xml, /robots.txt, and 301 Redirect enforcement
 app.get('/sitemap.xml', (_req, res) => {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
   res.send(generateSitemapXml(db, 'published'));
 });
 
 app.get('/robots.txt', (_req, res) => {
   const row = db.prepare("SELECT published_value FROM site_configs WHERE key = 'global_seo'").get();
+  const wsRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'website_settings'").get();
   const seo = row ? JSON.parse(row.published_value) : {};
+  const ws = wsRow ? JSON.parse(wsRow.published_value) : {};
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  res.send(buildEffectiveRobotsTxt(seo));
+  res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+  res.send(buildEffectiveRobotsTxt(seo, ws.websiteUrl));
 });
 
 app.get('/llms.txt', (_req, res) => {
@@ -233,6 +245,33 @@ app.get('/products/:categorySlug/:productSlug', (req, res, next) => {
       assetPrefix: '/',
     });
     if (!html) return next();
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// Serve published blog articles dynamically (supports newly added Admin blogs, SEO updates, and 404 on deleted/unpublished)
+app.get('/blog/:blogSlug', (req, res, next) => {
+  const rawSlug = String(req.params.blogSlug || '').trim();
+  if (!rawSlug) return next();
+  const hasHtmlExt = rawSlug.toLowerCase().endsWith('.html');
+  const cleanSlug = rawSlug.replace(/\.html$/i, '').toLowerCase();
+  if (!hasHtmlExt) {
+    const pubRow = db.prepare("SELECT slug FROM blogs WHERE slug = ? AND status = 'published' AND published_data IS NOT NULL").get(cleanSlug);
+    if (pubRow) return res.redirect(301, `/blog/${pubRow.slug}.html`);
+    return next();
+  }
+  try {
+    const html = renderBlogPostPage(db, { blogSlug: cleanSlug, mode: 'published', assetPrefix: '/' });
+    if (!html) {
+      const staticPath = path.join(config.referenceSiteDir, 'blog', `${cleanSlug}.html`);
+      if (fs.existsSync(staticPath)) {
+        return res.status(404).send('<h1>404 - Page Not Found</h1>');
+      }
+      return next();
+    }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.send(html);
   } catch (err) {

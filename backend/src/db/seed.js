@@ -1558,7 +1558,7 @@ export function seedAll({ force = false } = {}) {
         googleAnalyticsId: '',
         googleTagManagerId: '',
         autoGenerateSitemap: true,
-        robotsTxt: `User-agent: *\nAllow: /\nSitemap: https://vedantainternational.com/sitemap.xml\n`,
+        robotsTxt: `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /private/\nSitemap: https://vedantainternational.com/sitemap.xml\n`,
         organizationSchema: {
           enabled: true,
           name: 'Vedanta International',
