@@ -2161,77 +2161,6 @@ export function ensureContactDetailsUpdated(db) {
 }
 
 export function ensureSeoAuditOptimizations(db) {
-  const FAQ_SECTION = {
-    id: 'home-faq',
-    type: 'faq',
-    selector: '#home-faq',
-    name: 'Frequently Asked Questions',
-    visible: true,
-    order: 6,
-    controls: {
-      hasBadge: true,
-      hasHeading: true,
-      hasSubheading: false,
-      hasParagraphs: true,
-      hasButtons: false,
-      hasImages: false,
-      hasItems: true,
-      hasStats: false,
-      imageMode: 'none',
-    },
-    content: {
-      badge: 'Common Questions',
-      heading: 'Frequently Asked Questions',
-      subheading: '',
-      paragraphs: [
-        'Key answers regarding Indian spices, pulses, and rice export sourcing, shipping ports, and commercial inquiries with Vedanta International.',
-      ],
-      buttons: [],
-      items: [
-        {
-          question: 'What agricultural commodities does Vedanta International export?',
-          answer: 'Vedanta International exports Indian whole and ground spices, Basmati and Non-Basmati rice varieties, and cleaned pulses and legumes tailored for international wholesale buyers and importers.',
-        },
-        {
-          question: 'Which Indian ports do you ship export orders from?',
-          answer: 'Shipments are coordinated from major Indian maritime gateways including Mundra Port, Kandla Port, and Nhava Sheva (JNPT) depending on product origin and destination port routing.',
-        },
-        {
-          question: 'What trade terms (Incoterms) are supported for bulk export inquiries?',
-          answer: 'We coordinate international trade inquiries under standard commercial terms such as FOB (Free On Board), CIF (Cost, Insurance and Freight), CFR (Cost and Freight), and EXW based on buyer requirements.',
-        },
-        {
-          question: 'Are private label and custom export packaging options available to discuss?',
-          answer: 'Yes, buyers can discuss custom brand labelling, logo placement, and commercial packaging formats including PP woven sacks, jute bags, Kraft paper bags, cartons, and BoPP bags through our inquiry desk.',
-        },
-        {
-          question: 'How does Vedanta International handle product inquiries and sample review?',
-          answer: 'International buyers can submit product and destination details through our inquiry form. Our trade team reviews availability, arranges product samples where applicable, and coordinates documentation through delivery.',
-        },
-        {
-          question: 'How can importers request a commercial quotation?',
-          answer: 'You can click Inquire Now or visit our Contact Us page to submit your product name, country, contact number, and requirement details for a direct response from our trade desk.',
-        },
-      ],
-      stats: [],
-    },
-    images: [],
-    design: {
-      backgroundColor: '#FFFFFF',
-      textColor: '#315777',
-      headingColor: '#0B3765',
-      fontFamily: 'Poppins',
-      alignment: 'center',
-    },
-    layout: {
-      paddingTop: '80px',
-      paddingBottom: '80px',
-      maxWidth: '1240px',
-      sectionWidth: '100%',
-    },
-    responsive: {},
-  };
-
   const fixBrandInString = (s) => {
     if (typeof s !== 'string') return s;
     if (/\.(?:png|jpg|jpeg|webp|svg|gif|css|js|pdf|zip)$/i.test(s.trim())) return s;
@@ -2253,7 +2182,7 @@ export function ensureSeoAuditOptimizations(db) {
   try {
     const now = new Date().toISOString();
 
-    // 1. Ensure Home FAQ section, Product H1 ("Indian Spices, Rice & Pulses Exporter"), Blog H2 ("Latest Articles"), and brand consistency on pages
+    // 1. Sync Home FAQ removal, Product H1 ("Indian Spices, Rice & Pulses Exporter"), Blog H2 ("Latest Articles"), and brand consistency on pages
     const pageRows = db.prepare('SELECT id, slug, title, description, draft_sections, published_sections, draft_seo, published_seo FROM pages').all();
     const updPage = db.prepare('UPDATE pages SET title = ?, description = ?, draft_sections = ?, published_sections = ?, draft_seo = ?, published_seo = ?, updated_at = ? WHERE id = ?');
 
@@ -2268,8 +2197,8 @@ export function ensureSeoAuditOptimizations(db) {
       const transformSections = (secs) => {
         if (!Array.isArray(secs)) return secs;
         let next = walkFix(secs);
-        if (p.slug === 'home' && !next.some((s) => s.type === 'faq')) {
-          next.push(structuredClone(FAQ_SECTION));
+        if (p.slug === 'home') {
+          next = next.filter((s) => s.id !== 'home-faq' && s.type !== 'faq');
         }
         if (p.slug === 'products') {
           next = next.map((s) => {
