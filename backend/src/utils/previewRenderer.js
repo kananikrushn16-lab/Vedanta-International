@@ -384,6 +384,9 @@ function applySectionToDom($, $sec, section, assetPrefix) {
         card.find('.why-desc').text(it.description || '');
       }
     });
+    if (cards.length > c.items.length) {
+      cards.slice(c.items.length).remove();
+    }
   } else if (section.type === 'vision-mission' && Array.isArray(c.items)) {
     const cards = $sec.find('.vm-card');
     c.items.forEach((it, idx) => {
@@ -697,7 +700,7 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
       .join('');
     const followHtml = `
       <div class="vi-footer-follow" data-cms-social="follow-us">
-        <h4 class="footer-heading vi-follow-heading">${escapeAttr(activeSocial.sectionTitle)}</h4>
+        <h3 class="footer-heading vi-follow-heading">${escapeAttr(activeSocial.sectionTitle)}</h3>
         <div class="vi-social-row">${iconsHtml}</div>
       </div>
     `;
@@ -714,8 +717,8 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
 
   // Remove any core template section that was deleted from the page's section list
   const CORE_SELECTORS_BY_PAGE = {
-    home: ['.home-hero-section', '.trust-strip', '.intro-section', '.products-showcase-section', '.why-choose-section', '.export-process-section'],
-    about: ['.about-hero-section', '.intro-section', '.story-section', '.why-choose-section', '.export-process-section'],
+    home: ['.home-hero-section', '.trust-strip', '.intro-section', '.products-showcase-section', '.why-choose-section'],
+    about: ['.about-hero-section', '.intro-section', '.story-section'],
     products: ['.product-hero-section', '#productGridSection'],
     blog: ['.blog-hero-section', '.blog-category-section', '.blog-entries-section'],
     contact: ['.contact-hero-section', '.contact-layout-grid'],
@@ -962,6 +965,9 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     const entriesSecCont = $('.blog-entries-section .container').first();
     if (entriesSecCont.length && !entriesSecCont.find('h2').length) {
       entriesSecCont.prepend('<h2 class="section-title" style="font-size:26px;margin-bottom:24px;">Latest Articles</h2>');
+    }
+    if ($('#blogEntriesGrid .blog-entry-card').length > 0 && $('#blogEmptyState').length) {
+      $('#blogEmptyState').empty().attr('style', 'display: none;');
     }
   }
 

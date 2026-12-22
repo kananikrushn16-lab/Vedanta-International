@@ -1259,7 +1259,7 @@ function buildProductCardPayload(p, { categorySlug, categoryName, assetPrefix, i
   };
 }
 
-function renderCatalogProductCardHtml(item, filterAttr = 'subcat') {
+function renderCatalogProductCardHtml(item, filterAttr = 'subcat', opts = {}) {
   const badgeLabel = item.subcategory ? item.subcategory.replace(/-/g, ' ') : item.categoryName;
   const chips = [
     item.origin ? `Origin: ${item.origin.split(',')[0]}` : '',
@@ -1280,7 +1280,9 @@ function renderCatalogProductCardHtml(item, filterAttr = 'subcat') {
         ${chips.length > 0 ? `<div class="vi-prod-meta-row">${chips.map((c) => `<span class="vi-prod-chip">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
         <div class="vi-prod-actions">
           <a href="${escapeHtml(item.href)}" class="vi-btn-outline">View Details</a>
-          <button type="button" class="vi-btn-solid" onclick="openExportQuoteModal('${escapeHtml(item.id)}', '${escapeHtml(item.name)}', '${escapeHtml(item.category)}', '${escapeHtml(item.categoryName)}')">Send Inquiry</button>
+          ${opts.directContactLink
+        ? `<a href="/contact.html?product=${encodeURIComponent(item.name || '')}#business-inquiry-form" class="vi-btn-solid" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">Send Inquiry</a>`
+        : `<button type="button" class="vi-btn-solid" onclick="openExportQuoteModal('${escapeHtml(item.id)}', '${escapeHtml(item.name)}', '${escapeHtml(item.category)}', '${escapeHtml(item.categoryName)}')">Send Inquiry</button>`}
         </div>
       </div>
     </article>
@@ -1517,7 +1519,7 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
     })
     .sort(compareProductsAlphabetically);
 
-  const initialCardsHtml = initialLimitedPayloads.map((item) => renderCatalogProductCardHtml(item, 'category')).join('');
+  const initialCardsHtml = initialLimitedPayloads.map((item) => renderCatalogProductCardHtml(item, 'category', { directContactLink: true })).join('');
   const hasMoreThanInitial = allProductPayloads.length > initialLimitedPayloads.length;
 
   const horizCatButtonsHtml = [
@@ -1610,15 +1612,13 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
           </div>
 
           <div id="viAllProdNoResults" style="display: none; text-align: center; padding: 48px 20px; background: #fff; border-radius: 16px; border: 1.5px solid var(--vi-cat-accent);">
-            <h3 style="color: var(--vi-cat-heading); margin-bottom: 8px;">No Matching Products Found</h3>
+            <p style="font-size: 20px; font-weight: 700; color: var(--vi-cat-heading); margin-bottom: 8px;">No Matching Products Found</p>
             <p style="color: var(--vi-cat-body); margin-bottom: 18px;">Try clearing your search term or selecting "All Products" above.</p>
             <button type="button" id="viAllProdResetBtn" class="vi-btn-solid" style="padding: 10px 20px;">Reset Filters</button>
           </div>
         </div>
       </div>
     </section>
-
-    ${renderQuoteModalHtml()}
 
     <script>
       (function() {
@@ -1676,7 +1676,7 @@ export function buildMainProductsCategoriesSectionHtml(db, { mode = 'published',
               (chips.length ? '<div class="vi-prod-meta-row">' + chips.map(function(c){ return '<span class="vi-prod-chip">' + esc(c) + '</span>'; }).join('') + '</div>' : '') +
               '<div class="vi-prod-actions">' +
                 '<a href="' + esc(p.href) + '" class="vi-btn-outline">View Details</a>' +
-                '<button type="button" class="vi-btn-solid" onclick="openExportQuoteModal(\\'' + esc(p.id) + '\\', \\'' + esc(p.name) + '\\', \\'' + esc(p.category) + '\\', \\'' + esc(p.categoryName) + '\\')">Send Inquiry</button>' +
+                '<a href="/contact.html?product=' + encodeURIComponent(p.name || '') + '#business-inquiry-form" class="vi-btn-solid" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">Send Inquiry</a>' +
               '</div>' +
             '</div>' +
           '</article>';

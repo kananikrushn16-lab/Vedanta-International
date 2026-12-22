@@ -928,7 +928,7 @@ export function renderProductInquirySectionHtml(db, sec, { mode = 'published', a
   // Use ONLY existing verified company contact details (never invent fake info)
   const contactEmail = footerCfg.email || localSeo.email || 'info@vedantainternational.com';
   const contactAddress = footerCfg.address || localSeo.address || 'Ahmedabad, Gujarat';
-  const contactPhone = localSeo.phone || '+91 (Trade Desk Support Line)';
+  const contactPhone = localSeo.phone || '+91 63559 25557';
   const submitLabel = (Array.isArray(c.buttons) && c.buttons[0]?.text) || 'Submit Inquiry';
   const leftHeading = c.subheading || "Let\u2019s Discuss Your Requirements";
   const leftDesc = (c.paragraphs && c.paragraphs[1]) || c.leftDescription || 'Whether you are exploring bulk product orders or customized branding options, we welcome your business inquiries.';

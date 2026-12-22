@@ -2,7 +2,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Import Export Knowledge &amp; Trade Insights | Vedanta International</title>
-  <meta name="description" content="Explore useful information about international trade, import export, logistics, shipping, customs and Indian agricultural exports.">
+  <meta name="description" content="Explore trade insights from Vedanta International on Indian agro exports, international shipping logistics, customs compliance, and export laws.">
   <link rel="canonical" href="https://vedantainternational.com/blog.html">
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
   <link rel="stylesheet" href="css/style.css?v=20261122b">
@@ -391,16 +391,7 @@
         </div>
 
         <!-- Empty State Container -->
-        <div class="blog-empty-state" id="blogEmptyState" style="display: none;">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#078BC7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 16px;">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="8" x2="12" y2="12"></line>
-            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-          </svg>
-          <h3>No articles found in this category</h3>
-          <p>We are continuously researching and drafting new export intelligence briefings. Check back soon or explore All Insights.</p>
-          <button type="button" class="btn btn-primary" onclick="resetBlogFilter()">View All Insights</button>
-        </div>
+        <div class="blog-empty-state" id="blogEmptyState" style="display: none;"></div>
 
         <!-- Load More Container -->
         <div class="blog-pagination-wrapper" id="blogPaginationWrapper" style="display: none;">
@@ -439,7 +430,7 @@
 
         <!-- Col 2: Quick Links -->
         <div>
-          <h4 class="footer-heading">Quick Links</h4>
+          <h3 class="footer-heading">Quick Links</h3>
           <ul class="footer-links">
             <li><a href="index.html" class="footer-link">Home</a></li>
             <li><a href="about.html" class="footer-link">About Us</a></li>
@@ -451,7 +442,7 @@
 
         <!-- Col 3: Export Categories -->
         <div>
-          <h4 class="footer-heading">Export Categories</h4>
+          <h3 class="footer-heading">Export Categories</h3>
           <ul class="footer-links">
             <li><a href="/products/spices" class="footer-link">Spices</a></li>
             <li><a href="/products/spices" class="footer-link">Spice Powders</a></li>
@@ -463,7 +454,7 @@
 
         <!-- Col 4: Market Updates -->
         <div class="footer-newsletter">
-          <h4 class="footer-heading">Market Updates</h4>
+          <h3 class="footer-heading">Market Updates</h3>
           <p>Get the latest updates on product prices, market trends and export information.</p>
           <form class="footer-newsletter-form" onsubmit="event.preventDefault(); alert('Thank you for subscribing to Vedanta International market updates.'); this.reset();">
             <input type="email" placeholder="Your Business Email" required="" aria-label="Business Email for Market Updates">
@@ -524,7 +515,13 @@
       });
 
       if (emptyState) {
-        emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+        if (visibleCount === 0) {
+          emptyState.innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#078BC7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 16px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><p style="font-size:20px;font-weight:700;color:#0B3765;margin-bottom:8px;">No articles found in this category</p><p>We are continuously researching new export intelligence briefings. Check back soon or explore All Insights.</p><button type="button" class="btn btn-primary" onclick="resetBlogFilter()">View All Insights</button>';
+          emptyState.style.display = 'block';
+        } else {
+          emptyState.innerHTML = '';
+          emptyState.style.display = 'none';
+        }
       }
     }
 

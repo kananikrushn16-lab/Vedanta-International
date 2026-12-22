@@ -212,7 +212,7 @@ export function annotatePageElements($) {
       if ($c.hasClass('footer-brand') || $c.hasClass('footer-newsletter')) return;
       const cIdx = colIdx++;
       markNode($c, `footer-col-${cIdx}`, `Footer Column ${cIdx + 1}`, 'footer-cols');
-      markNode($c.find('h4.footer-heading').first(), `footer-heading-${cIdx}`, `Column ${cIdx + 1} Heading`, 'footer-headings');
+      markNode($c.find('h3.footer-heading, h4.footer-heading').first(), `footer-heading-${cIdx}`, `Column ${cIdx + 1} Heading`, 'footer-headings');
       markNode($c.find('ul.footer-links').first(), `footer-list-${cIdx}`, `Column ${cIdx + 1} Links List`);
       $c.find('a.footer-link').each((lIdx, aEl) => {
         markNode($(aEl), `footer-link-${cIdx}-${lIdx}`, `Link: ${$(aEl).text().trim() || lIdx + 1}`, 'footer-links');
@@ -221,7 +221,7 @@ export function annotatePageElements($) {
     const $nl = $footer.find('.footer-newsletter').first();
     if ($nl.length) {
       markNode($nl, 'footer-newsletter', 'Newsletter / Follow Column', 'footer-cols');
-      markNode($nl.find('h4').first(), 'footer-nl-heading', 'Newsletter Heading', 'footer-headings');
+      markNode($nl.find('h3.footer-heading, h4').first(), 'footer-nl-heading', 'Newsletter Heading', 'footer-headings');
       markNode($nl.find('p').first(), 'footer-nl-desc', 'Newsletter Description');
       markNode($nl.find('.footer-newsletter-form').first(), 'footer-nl-form', 'Newsletter Form Box');
       markNode($nl.find('.btn-footer-cta').first(), 'footer-cta-btn', 'Newsletter Button');

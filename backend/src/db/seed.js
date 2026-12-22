@@ -409,7 +409,7 @@ export function ensureAdvancedSeoSeeds(db) {
     state: 'Gujarat',
     postalCode: '380001',
     country: 'India',
-    phone: '+91 (Trade Desk Support Line)',
+    phone: '+91 63559 25557',
     email: 'info@vedantainternational.com',
     description: 'Vedanta International is an India-based import and export trading company supplying Indian spices, Basmati & Non-Basmati rice, and pulses worldwide.',
     businessHours: 'Mo-Sa 09:00-18:00',
@@ -486,7 +486,7 @@ export function ensureAdvancedSeoSeeds(db) {
       { keyword: 'cumin seeds jeera exporter Gujarat India', group_name: 'Spices', intent: 'Transactional / Bulk Quote', country_code: 'US', is_primary: 0 },
       { keyword: 'high curcumin turmeric finger exporter', group_name: 'Spices', intent: 'Commercial / Buyer', country_code: 'DE', is_primary: 0 },
       { keyword: 'kabuli chickpeas exporter India', group_name: 'Pulses', intent: 'Transactional / Bulk Quote', country_code: 'GB', is_primary: 0 },
-      { keyword: 'APEDA FSSAI certified food exporter India', group_name: 'Compliance & Trust', intent: 'Informational', country_code: 'GLOBAL', is_primary: 0 },
+      { keyword: 'Agricultural products exporter India', group_name: 'Core Export', intent: 'Commercial', country_code: 'GLOBAL', is_primary: 0 },
     ];
     const insKw = db.prepare(`
       INSERT INTO seo_keywords (id, keyword, group_name, intent, country_code, language, is_primary, notes, created_at)
@@ -1491,7 +1491,7 @@ export function seedAll({ force = false } = {}) {
         description: 'Vedanta International is an India-based import and export trading company. We connect international buyers with quality Indian products and reliable suppliers.',
         address: 'Ahmedabad, Gujarat',
         email: 'info@vedantainternational.com',
-        phone: '+91 (Trade Desk Support Line)',
+        phone: '+91 63559 25557',
         backgroundColor: '#C8E0F0',
         textColor: '#123D64',
         accentColor: '#0088C8',
@@ -1543,7 +1543,7 @@ export function seedAll({ force = false } = {}) {
         favicon: 'assets/images/favicon.svg',
         contactEmail: 'info@vedantainternational.com',
         secondaryEmail: 'trade@vedantainternational.com',
-        phoneNumber: '+91 (Trade Desk Support Line)',
+        phoneNumber: '+91 63559 25557',
         whatsappNumber: '',
         address: 'Ahmedabad, Gujarat',
         portsOfLoading: 'Mundra Port (INMUN1) • Kandla Port (INIXY1) • Nhava Sheva JNPT (INNSA1)',
@@ -1784,10 +1784,11 @@ export function ensureProductPageSections(db) {
   if (!pageRow) return;
 
   const dimsMap = getMediaDimsMap(db);
-  const extSections = buildProductExtensionSections(dimsMap);
-  const extIds = new Set(extSections.map((s) => s.id));
+  const extSections = [];
+  const extIds = new Set();
+  void buildProductExtensionSections;
 
-  const REMOVED_PRODUCT_SECTION_IDS = new Set(['products-bulk-supply', 'products-packaging', 'products-inquiry']);
+  const REMOVED_PRODUCT_SECTION_IDS = new Set(['products-bulk-supply', 'products-packaging', 'products-inquiry', 'products-private-label']);
 
   const syncProductSectionsList = (rawJson) => {
     let arr = [];
@@ -1934,7 +1935,7 @@ export function defaultContactPageConfig() {
         phone: {
           visible: true,
           title: 'Phone Number',
-          value: '+91 (Trade Desk Support Line)',
+          value: '+91 63559 25557',
           icon: 'phone',
         },
         address: {
@@ -2180,9 +2181,12 @@ export function ensureSeoAuditOptimizations(db) {
   };
 
   try {
+    const marker = db.prepare("SELECT published_value FROM site_configs WHERE key = 'seo_audit_v2_applied'").get();
+    if (marker?.published_value === '1') return;
+
     const now = new Date().toISOString();
 
-    // 1. Sync Home FAQ removal, Product H1 ("Indian Spices, Rice & Pulses Exporter"), Blog H2 ("Latest Articles"), and brand consistency on pages
+    // 1. Sync Home FAQ/Export-Process removal, About cleanup, Product Private-Label removal, H1/H2/stats/phone & keyword updates
     const pageRows = db.prepare('SELECT id, slug, title, description, draft_sections, published_sections, draft_seo, published_seo FROM pages').all();
     const updPage = db.prepare('UPDATE pages SET title = ?, description = ?, draft_sections = ?, published_sections = ?, draft_seo = ?, published_seo = ?, updated_at = ? WHERE id = ?');
 
@@ -2198,9 +2202,62 @@ export function ensureSeoAuditOptimizations(db) {
         if (!Array.isArray(secs)) return secs;
         let next = walkFix(secs);
         if (p.slug === 'home') {
-          next = next.filter((s) => s.id !== 'home-faq' && s.type !== 'faq');
+          next = next.filter((s) => s.id !== 'home-faq' && s.type !== 'faq' && s.type !== 'export-process' && s.id !== 'home-export-process');
+          next = next.map((s) => {
+            if (s.type === 'intro' && Array.isArray(s.content?.stats)) {
+              const rawNums = s.content.stats.map((st) => st.number).join('|');
+              if (/40\+|25\+|100%|24\/7/.test(rawNums)) {
+                return {
+                  ...s,
+                  content: {
+                    ...s.content,
+                    stats: [
+                      { number: '39', label: 'Export Commodities' },
+                      { number: '3', label: 'Commodity Categories' },
+                      { number: '3', label: 'Indian Loading Ports' },
+                      { number: 'Mon?Sat', label: 'Trade Desk Hours' },
+                    ],
+                  },
+                };
+              }
+            }
+            if (s.type === 'products-showcase' && Array.isArray(s.content?.buttons)) {
+              return {
+                ...s,
+                content: {
+                  ...s.content,
+                  buttons: s.content.buttons.map((b) =>
+                    typeof b.text === 'string' && b.text.includes('39+ Commodities')
+                      ? { ...b, text: 'View All Products (39 Commodities)' }
+                      : b
+                  ),
+                },
+              };
+            }
+            if (s.type === 'why-choose' && Array.isArray(s.content?.items) && s.content.items.length > 6) {
+              return {
+                ...s,
+                content: {
+                  ...s.content,
+                  items: [
+                    { number: '01', title: 'Export-Grade Sourcing', description: 'Whole and ground Indian spices, rice, and pulses sourced directly from established regional production belts.' },
+                    { number: '02', title: 'Spices, Rice & Pulses Focus', description: 'Dedicated commodity coverage across 19 spice items, 12 pulses, and 8 Basmati and Non-Basmati rice varieties.' },
+                    { number: '03', title: 'Transparent Bulk Pricing', description: 'Competitive B2B quotations structured under FOB, CIF, CFR, and EXW terms tailored to buyer volume.' },
+                    { number: '04', title: 'Major Indian Port Dispatch', description: 'Coordinated container shipments departing via Mundra Port, Kandla Port, and Nhava Sheva (JNPT).' },
+                    { number: '05', title: 'Direct Trade Communication', description: 'Clear specification sharing, sample coordination, and responsive updates from our Gujarat trade desk.' },
+                    { number: '06', title: 'Long-Term Partnerships', description: 'Consistent supply planning and commercial documentation built for repeat global importers and wholesalers.' },
+                  ],
+                },
+              };
+            }
+            return s;
+          });
+        }
+        if (p.slug === 'about') {
+          next = next.filter((s) => s.type !== 'why-choose' && s.id !== 'about-why-choose' && s.type !== 'export-process' && s.id !== 'about-export-process');
         }
         if (p.slug === 'products') {
+          next = next.filter((s) => s.type !== 'private-label' && s.id !== 'products-private-label');
           next = next.map((s) => {
             if (s.type === 'hero' && (s.content?.heading === 'Our Products' || s.content?.heading === 'Export-Grade Indian Agro Products')) {
               return { ...s, content: { ...s.content, heading: 'Indian Spices, Rice & Pulses Exporter' } };
@@ -2227,9 +2284,49 @@ export function ensureSeoAuditOptimizations(db) {
       dSeo = walkFix(dSeo);
       pSeo = walkFix(pSeo);
 
-      if (p.slug === 'home') {
-        if (!dSeo.canonicalUrl || /index\.html$/i.test(dSeo.canonicalUrl)) dSeo.canonicalUrl = 'https://vedantainternational.com/';
-        if (!pSeo.canonicalUrl || /index\.html$/i.test(pSeo.canonicalUrl)) pSeo.canonicalUrl = 'https://vedantainternational.com/';
+      const TARGET_PAGE_META = {
+        home: {
+          seoTitle: 'Indian Import Export Company | Vedanta International',
+          metaDescription: 'Vedanta International is an Indian import export company and agricultural products exporter India supplying Indian spices, Basmati rice, and pulses worldwide.',
+          focusKeyword: 'Indian Import Export Company',
+          additionalKeywords: 'Agricultural Products Exporter India, Indian Spices Exporter, Indian Rice Exporter, Indian Pulses Exporter',
+          canonicalUrl: 'https://vedantainternational.com/',
+        },
+        about: {
+          seoTitle: 'About Vedanta International | Indian Export Company',
+          metaDescription: 'Learn about Vedanta International, a spices supplier from India and bulk Indian food products supplier focused on transparent B2B sourcing and export.',
+          focusKeyword: 'Spices Supplier from India',
+          additionalKeywords: 'Bulk Indian Food Products Supplier, Indian Export Company, Vedanta International',
+          canonicalUrl: 'https://vedantainternational.com/about.html',
+        },
+        products: {
+          seoTitle: 'Indian Spices, Rice & Pulses Exporter | Vedanta International',
+          metaDescription: 'Explore Indian spices exporter, Basmati rice exporter, and Indian pulses exporter lines from Vedanta International for wholesale international buyers.',
+          focusKeyword: 'Indian Spices Exporter',
+          additionalKeywords: 'Basmati Rice Exporter, Indian Rice Exporter, Indian Pulses Exporter, Bulk Indian Food Products Supplier',
+          canonicalUrl: 'https://vedantainternational.com/product.html',
+        },
+        blog: {
+          seoTitle: 'Import Export Knowledge & Trade Insights | Vedanta International',
+          metaDescription: 'Explore trade insights from Vedanta International on Indian agro exports, international shipping logistics, customs compliance, and export laws.',
+          focusKeyword: 'Indian Import Export Trade Insights',
+          additionalKeywords: 'International Trade Insights, Export Documentation India, Indian Spices Export',
+          canonicalUrl: 'https://vedantainternational.com/blog.html',
+        },
+        contact: {
+          seoTitle: 'Contact Vedanta International | Indian Export Company',
+          metaDescription: 'Contact Vedanta International for bulk Indian food products, Indian spices, rice, and pulses export inquiries, sourcing details, and trade support.',
+          focusKeyword: 'Contact Vedanta International',
+          additionalKeywords: 'Bulk Indian Food Products Supplier Inquiry, Indian Export Company Contact',
+          canonicalUrl: 'https://vedantainternational.com/contact.html',
+        },
+      };
+      if (TARGET_PAGE_META[p.slug]) {
+        const tm = TARGET_PAGE_META[p.slug];
+        title = tm.seoTitle;
+        desc = tm.metaDescription;
+        dSeo = { ...dSeo, seoTitle: tm.seoTitle, metaDescription: tm.metaDescription, focusKeyword: tm.focusKeyword, additionalKeywords: tm.additionalKeywords, canonicalUrl: tm.canonicalUrl };
+        pSeo = { ...pSeo, seoTitle: tm.seoTitle, metaDescription: tm.metaDescription, focusKeyword: tm.focusKeyword, additionalKeywords: tm.additionalKeywords, canonicalUrl: tm.canonicalUrl };
       }
 
       const dSecsStr = JSON.stringify(dSecs);
@@ -2245,10 +2342,42 @@ export function ensureSeoAuditOptimizations(db) {
       }
     }
 
-    // 2. Fix brand spelling in site_configs, blogs, products, and product_categories
+    // 2. Fix brand spelling, placeholder phone, and unsupported product claims in site_configs, blogs, products, and product_categories
+    const fixPhoneAndClaims = (v) => {
+      const base = walkFix(v);
+      const deepClean = (x) => {
+        if (typeof x === 'string') {
+          if (/\.(?:png|jpg|jpeg|webp|svg|gif|css|js|pdf|zip)$/i.test(x.trim()) || x.includes('/assets/')) return x;
+          return x
+            .replaceAll('+91 (Trade Desk Support Line)', '+91 63559 25557')
+            .replaceAll('tel:+91(TradeDeskSupportLine)', 'tel:+916355925557')
+            .replace('100% Single Origin, Double Polished', 'Single Origin, Double Polished')
+            .replace('100% Pure, No Artificial Coloring', 'Pure Ground Grade, Natural Color')
+            .replace('with guaranteed 3% to 5% curcumin, zero adulteration, and brilliant golden color', 'with natural 3% to 5% curcumin range and rich golden color')
+            .replace('100% Natural, Pesticide Compliant', 'Pure Mill Grade, High Color Value')
+            .replace('100% Pure ground coriander', 'Freshly Milled Coriander Powder')
+            .replace('100% Natural Piperine', 'Decorticated White Peppercorn Powder')
+            .replace('100% Pure Amchur', 'Raw Green Mango Milled Powder')
+            .replace('100% Pure Dehydrated Garlic', 'Dehydrated Garlic Clove Powder')
+            .replace('100% Pure Jaiphal', 'Sound Kernel Ground Nutmeg')
+            .replace('100% Sortex Cleaned', 'Sortex Cleaned Export Grade')
+            .replace('100% Machine Cleaned & Sorted', 'Machine Cleaned & Graded')
+            .replace('APEDA & FSSAI Compliant', 'Spices, Pulses & Rice');
+        }
+        if (Array.isArray(x)) return x.map(deepClean);
+        if (x && typeof x === 'object') {
+          const out = {};
+          for (const [k, val] of Object.entries(x)) out[k] = deepClean(val);
+          return out;
+        }
+        return x;
+      };
+      return deepClean(base);
+    };
+
     for (const row of db.prepare('SELECT key, draft_value, published_value FROM site_configs').all()) {
-      let nextD = walkFix(JSON.parse(row.draft_value || '{}'));
-      let nextP = walkFix(JSON.parse(row.published_value || '{}'));
+      let nextD = fixPhoneAndClaims(JSON.parse(row.draft_value || '{}'));
+      let nextP = fixPhoneAndClaims(JSON.parse(row.published_value || '{}'));
       if (row.key === 'global_seo') {
         const defaultRobots = 'User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /admin\nDisallow: /api/\nDisallow: /login\nDisallow: /dashboard\nDisallow: /private/\nSitemap: https://vedantainternational.com/sitemap.xml\n';
         if (!String(nextD.robotsTxt || '').includes('/login')) nextD.robotsTxt = defaultRobots;
@@ -2270,8 +2399,8 @@ export function ensureSeoAuditOptimizations(db) {
     }
 
     for (const row of db.prepare('SELECT id, draft_data, published_data FROM products').all()) {
-      const ds = row.draft_data ? JSON.stringify(walkFix(JSON.parse(row.draft_data))) : null;
-      const ps = row.published_data ? JSON.stringify(walkFix(JSON.parse(row.published_data))) : null;
+      const ds = row.draft_data ? JSON.stringify(fixPhoneAndClaims(JSON.parse(row.draft_data))) : null;
+      const ps = row.published_data ? JSON.stringify(fixPhoneAndClaims(JSON.parse(row.published_data))) : null;
       if (ds !== row.draft_data || ps !== row.published_data) {
         db.prepare('UPDATE products SET draft_data = ?, published_data = ?, updated_at = ? WHERE id = ?').run(ds, ps, now, row.id);
       }
@@ -2285,6 +2414,11 @@ export function ensureSeoAuditOptimizations(db) {
         db.prepare('UPDATE product_categories SET seo_json = ?, draft_data = ?, published_data = ?, updated_at = ? WHERE id = ?').run(sj, ds, ps, now, row.id);
       }
     }
+    db.prepare(`
+      INSERT INTO site_configs (key, draft_value, published_value, has_unpublished_changes, updated_at, published_at)
+      VALUES ('seo_audit_v2_applied', '1', '1', 0, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET draft_value = '1', published_value = '1', updated_at = excluded.updated_at
+    `).run(now, now);
   } catch (err) {
     console.warn('[SEO Audit Sync Warning]', err?.message || err);
   }
