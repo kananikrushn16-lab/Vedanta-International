@@ -239,6 +239,11 @@ export function GlobalSeoPage() {
   const [gscError, setGscError] = useState('');
   const [gscLoading, setGscLoading] = useState(false);
 
+  const [verifyStatus, setVerifyStatus] = useState<any>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifySavingProvider, setVerifySavingProvider] = useState<'google' | 'bing' | null>(null);
+  const [verifyTokenErr, setVerifyTokenErr] = useState<{ google?: string; bing?: string }>({});
+
   const [hasUnsavedLocal, setHasUnsavedLocal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -336,6 +341,77 @@ export function GlobalSeoPage() {
     setHasUnsavedLocal(false);
   };
 
+  const loadVerifyStatus = async () => {
+    setVerifyLoading(true);
+    try {
+      const st = await apiRequest<any>('/api/seo/verification/status');
+      setVerifyStatus(st);
+    } catch {}
+    finally {
+      setVerifyLoading(false);
+    }
+  };
+
+  const validateVerificationTokenFrontend = (provider: 'google' | 'bing', rawToken: string, requireNonEmpty: boolean): string | null => {
+    const token = String(rawToken || '').trim();
+    const label = provider === 'bing' ? 'Bing Webmaster (msvalidate.01)' : 'Google Search Console (google-site-verification)';
+    if (!token) {
+      return requireNonEmpty ? `${label} verification token cannot be empty.` : null;
+    }
+    if (/<meta|<|>|content\s*=|["'\s]/i.test(token)) {
+      return `Paste only the verification token string inside content="...", without HTML <meta> tags, quotes, or spaces.`;
+    }
+    if (/^(?:placeholder|your[-_]?|example|dummy|fake|test[-_]?|sample|xxxx+|0000+|123456)/i.test(token)) {
+      return `Placeholder or test values are not allowed for ${label}. Enter your actual verification token.`;
+    }
+    if (provider === 'google' && !/^[A-Za-z0-9_-]{16,128}$/.test(token)) {
+      return 'Invalid Google verification token format (expected 16?128 characters: letters, numbers, "-" or "_").';
+    }
+    if (provider === 'bing' && !/^[A-Fa-f0-9]{16,64}$/.test(token)) {
+      return 'Invalid Bing verification code format (expected 16?64 hexadecimal characters).';
+    }
+    return null;
+  };
+
+  const handleSaveVerificationToken = async (provider: 'google' | 'bing') => {
+    const rawToken = provider === 'google' ? (googleCfg.gscVerificationCode || '') : (googleCfg.bingVerificationCode || '');
+    const propUrl = provider === 'google' ? (googleCfg.gscPropertyUrl || 'https://vedantainternational.com/') : (googleCfg.bingSiteUrl || 'https://vedantainternational.com');
+    const err = validateVerificationTokenFrontend(provider, rawToken, true);
+    if (err) {
+      setVerifyTokenErr((prev) => ({ ...prev, [provider]: err }));
+      return;
+    }
+    setVerifyTokenErr((prev) => ({ ...prev, [provider]: undefined }));
+    setVerifySavingProvider(provider);
+    setErrorMsg('');
+    try {
+      await apiRequest('/api/seo/verification/save', {
+        method: 'POST',
+        json: { provider, token: String(rawToken).trim(), propertyUrl: propUrl, publishNow: true },
+      });
+      await Promise.all([loadAll(), runAudit(), loadVerifyStatus()]);
+      showToast(`${provider === 'google' ? 'Google Search Console' : 'Bing Webmaster'} token saved & published to live website HTML!`);
+    } catch (e: any) {
+      setVerifyTokenErr((prev) => ({ ...prev, [provider]: e.message || 'Verification save failed' }));
+    } finally {
+      setVerifySavingProvider(null);
+    }
+  };
+
+  const handleClearVerificationToken = async (provider: 'google' | 'bing') => {
+    setVerifySavingProvider(provider);
+    setVerifyTokenErr((prev) => ({ ...prev, [provider]: undefined }));
+    try {
+      await apiRequest('/api/seo/verification/clear', { method: 'POST', json: { provider } });
+      await Promise.all([loadAll(), runAudit(), loadVerifyStatus()]);
+      showToast(`${provider === 'google' ? 'Google' : 'Bing'} verification token cleared cleanly.`);
+    } catch (e: any) {
+      setErrorMsg(e.message || 'Clear failed');
+    } finally {
+      setVerifySavingProvider(null);
+    }
+  };
+
   const runAudit = async () => {
     setAuditing(true);
     try {
@@ -349,6 +425,7 @@ export function GlobalSeoPage() {
   useEffect(() => {
     loadAll();
     runAudit();
+    loadVerifyStatus();
   }, []);
 
   const buildSeoUpdateBody = () => ({
@@ -372,6 +449,13 @@ export function GlobalSeoPage() {
   });
 
   const handleSaveDraft = async () => {
+    const gErr = validateVerificationTokenFrontend('google', googleCfg.gscVerificationCode || '', false);
+    const bErr = validateVerificationTokenFrontend('bing', googleCfg.bingVerificationCode || '', false);
+    if (gErr || bErr) {
+      setVerifyTokenErr({ google: gErr || undefined, bing: bErr || undefined });
+      setErrorMsg(gErr || bErr || 'Invalid verification token.');
+      return;
+    }
     setSaving(true);
     setErrorMsg('');
     try {
@@ -397,6 +481,13 @@ export function GlobalSeoPage() {
   };
 
   const handlePublish = async () => {
+    const gErr = validateVerificationTokenFrontend('google', googleCfg.gscVerificationCode || '', false);
+    const bErr = validateVerificationTokenFrontend('bing', googleCfg.bingVerificationCode || '', false);
+    if (gErr || bErr) {
+      setVerifyTokenErr({ google: gErr || undefined, bing: bErr || undefined });
+      setErrorMsg(gErr || bErr || 'Invalid verification token.');
+      return;
+    }
     setPublishing(true);
     setErrorMsg('');
     try {
@@ -1845,24 +1936,96 @@ export function GlobalSeoPage() {
 
           {/* 20. GOOGLE & ANALYTICS -> GOOGLE SEARCH CONSOLE */}
           {activeSub === 'google-search-console' && (
-            <div className="grid gap-5 xl:grid-cols-2 text-xs">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-                <h2 className="text-sm font-bold text-[#123D64]">Google Search Console Verification</h2>
-                <label className="block font-semibold text-slate-700">Verification Token (google-site-verification)</label>
-                <input
-                  type="text"
-                  placeholder="google-site-verification content"
-                  value={googleCfg.gscVerificationCode || ''}
-                  onChange={(e) => { setGoogleCfg({ ...googleCfg, gscVerificationCode: e.target.value }); setHasUnsavedLocal(true); }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                />
-                <label className="block font-semibold text-slate-700">Search Console Property URL</label>
-                <input
-                  type="text"
-                  value={googleCfg.gscPropertyUrl || ''}
-                  onChange={(e) => { setGoogleCfg({ ...googleCfg, gscPropertyUrl: e.target.value }); setHasUnsavedLocal(true); }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                />
+            <div className="space-y-5 text-xs">
+              <div className="grid gap-5 xl:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold text-[#123D64]">Google Search Console Verification</h2>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${verifyStatus?.google?.metaTagRenderedLocally ? 'bg-sky-50 text-[#0B3765] border border-sky-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                      {verifyStatus?.google?.metaTagRenderedLocally ? 'Meta Tag Live in HTML ? Verify in Google Console' : 'Not Configured Yet'}
+                    </span>
+                  </div>
+                  <p className="text-slate-500">
+                    Saves and publishes <code className="font-mono">&lt;meta name=&quot;google-site-verification&quot; content=&quot;...&quot;&gt;</code> into every live public webpage head. Ownership is only verified once you click Verify inside Google Search Console.
+                  </p>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Google Verification Token (<code className="font-mono">google-site-verification</code>)</label>
+                    <input
+                      type="text"
+                      placeholder="Paste token value from content=&quot;...&quot; (16?128 chars)"
+                      value={googleCfg.gscVerificationCode || ''}
+                      onChange={(e) => {
+                        setGoogleCfg({ ...googleCfg, gscVerificationCode: e.target.value });
+                        setVerifyTokenErr((p) => ({ ...p, google: undefined }));
+                        setHasUnsavedLocal(true);
+                      }}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                    />
+                    {verifyTokenErr.google && (
+                      <div className="mt-1.5 rounded-lg bg-red-50 border border-red-200 px-2.5 py-1.5 text-red-700 font-medium">{verifyTokenErr.google}</div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Search Console Property URL</label>
+                    <input
+                      type="text"
+                      placeholder="https://vedantainternational.com/"
+                      value={googleCfg.gscPropertyUrl ?? 'https://vedantainternational.com/'}
+                      onChange={(e) => { setGoogleCfg({ ...googleCfg, gscPropertyUrl: e.target.value }); setHasUnsavedLocal(true); }}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={verifySavingProvider === 'google'}
+                      onClick={() => handleSaveVerificationToken('google')}
+                      className="rounded-xl bg-[#078BC7] px-4 py-2 font-semibold text-white hover:bg-[#0677aa]"
+                    >
+                      {verifySavingProvider === 'google' ? 'Saving...' : 'Validate, Save & Publish Token'}
+                    </button>
+                    {verifyStatus?.google?.configuredPublished && (
+                      <button
+                        type="button"
+                        disabled={verifySavingProvider === 'google'}
+                        onClick={() => handleClearVerificationToken('google')}
+                        className="rounded-xl border border-slate-200 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Clear Token
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={verifyLoading}
+                      onClick={loadVerifyStatus}
+                      className="rounded-xl border border-slate-200 px-3.5 py-2 font-semibold text-[#0B3765] hover:bg-slate-50"
+                    >
+                      {verifyLoading ? 'Checking...' : 'Check Live Tags & Sitemap'}
+                    </button>
+                  </div>
+                  {verifyStatus && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11px]">
+                      <div className="font-semibold text-[#0B3765]">Live Sitemap, Robots &amp; Verification Probe</div>
+                      <div>Sitemap URL: <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-mono">{verifyStatus.sitemap?.url}</a> ({verifyStatus.sitemap?.localUrlCount} URLs, valid XML: {verifyStatus.sitemap?.validXml ? 'Yes' : 'No'})</div>
+                      <div>Robots.txt: <a href="/robots.txt" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-mono">{verifyStatus.robots?.url}</a> (Includes Sitemap directive: {verifyStatus.robots?.hasSitemapDirective ? 'Yes' : 'No'})</div>
+                      {verifyStatus.liveCheck && !verifyStatus.liveCheck.error && (
+                        <div>Production ({verifyStatus.liveCheck.checkedUrl}): Home HTTP {verifyStatus.liveCheck.homeStatus}, Google Meta Tag Live: <strong>{verifyStatus.liveCheck.gscMetaLive ? 'Yes' : 'No'}</strong>, Sitemap HTTP {verifyStatus.liveCheck.sitemapStatus} ({verifyStatus.liveCheck.sitemapUrlCount} URLs), Robots HTTP {verifyStatus.liveCheck.robotsStatus}</div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-sky-200 bg-[#F4FAFF] p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#0B3765]">Step-by-Step Guide: Verify with Google Search Console</h3>
+                  <ol className="list-decimal pl-5 space-y-2 text-slate-700 leading-relaxed">
+                    <li>Open <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-semibold">Google Search Console</a> and sign in with your company Google account.</li>
+                    <li>Click <strong>Add property</strong> and select the <strong>URL prefix</strong> option, then enter <code className="font-mono bg-white px-1.5 py-0.5 rounded border">https://vedantainternational.com</code>.</li>
+                    <li>Scroll down to <strong>Other verification methods</strong> and select <strong>HTML tag</strong>.</li>
+                    <li>Copy only the token string inside <code className="font-mono">content=&quot;...&quot;</code> (not the full &lt;meta&gt; HTML line), paste it above, and click <strong>Validate, Save &amp; Publish Token</strong>.</li>
+                    <li>Ensure your latest server deployment is live (check <strong>Production Google Meta Tag Live: Yes</strong> above), then click <strong>Verify</strong> inside Google Search Console.</li>
+                    <li>After Google confirms ownership, open <strong>Sitemaps</strong> in Google Search Console and submit <code className="font-mono bg-white px-1.5 py-0.5 rounded border">https://vedantainternational.com/sitemap.xml</code>.</li>
+                  </ol>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
@@ -1948,27 +2111,92 @@ export function GlobalSeoPage() {
 
           {/* 23. GOOGLE & ANALYTICS -> BING WEBMASTER TOOLS */}
           {activeSub === 'bing-webmaster' && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 max-w-2xl text-xs">
-              <h2 className="text-sm font-bold text-[#123D64]">Bing Webmaster Tools Verification</h2>
-              <p className="text-slate-500">Injects <code className="font-mono">&lt;meta name=&quot;msvalidate.01&quot; content=&quot;...&quot;&gt;</code> into live public pages once published.</p>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Bing Verification Code (msvalidate.01)</label>
-                <input
-                  type="text"
-                  placeholder="Bing msvalidate.01 code"
-                  value={googleCfg.bingVerificationCode || ''}
-                  onChange={(e) => { setGoogleCfg({ ...googleCfg, bingVerificationCode: e.target.value }); setHasUnsavedLocal(true); }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                />
+            <div className="grid gap-5 xl:grid-cols-2 text-xs">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#123D64]">Bing Webmaster Tools Verification</h2>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${verifyStatus?.bing?.metaTagRenderedLocally ? 'bg-sky-50 text-[#0B3765] border border-sky-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                    {verifyStatus?.bing?.metaTagRenderedLocally ? 'Meta Tag Live in HTML ? Verify in Bing Console' : 'Not Configured Yet'}
+                  </span>
+                </div>
+                <p className="text-slate-500">Injects <code className="font-mono">&lt;meta name=&quot;msvalidate.01&quot; content=&quot;...&quot;&gt;</code> into all live public webpages once published. Ownership is only confirmed once verified inside Bing Webmaster Tools.</p>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Bing Verification Code (<code className="font-mono">msvalidate.01</code>)</label>
+                  <input
+                    type="text"
+                    placeholder="Paste 16?64 hex code from content=&quot;...&quot;"
+                    value={googleCfg.bingVerificationCode || ''}
+                    onChange={(e) => {
+                      setGoogleCfg({ ...googleCfg, bingVerificationCode: e.target.value });
+                      setVerifyTokenErr((p) => ({ ...p, bing: undefined }));
+                      setHasUnsavedLocal(true);
+                    }}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                  />
+                  {verifyTokenErr.bing && (
+                    <div className="mt-1.5 rounded-lg bg-red-50 border border-red-200 px-2.5 py-1.5 text-red-700 font-medium">{verifyTokenErr.bing}</div>
+                  )}
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Bing Site URL</label>
+                  <input
+                    type="text"
+                    placeholder="https://vedantainternational.com"
+                    value={googleCfg.bingSiteUrl ?? 'https://vedantainternational.com'}
+                    onChange={(e) => { setGoogleCfg({ ...googleCfg, bingSiteUrl: e.target.value }); setHasUnsavedLocal(true); }}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={verifySavingProvider === 'bing'}
+                    onClick={() => handleSaveVerificationToken('bing')}
+                    className="rounded-xl bg-[#078BC7] px-4 py-2 font-semibold text-white hover:bg-[#0677aa]"
+                  >
+                    {verifySavingProvider === 'bing' ? 'Saving...' : 'Validate, Save & Publish Token'}
+                  </button>
+                  {verifyStatus?.bing?.configuredPublished && (
+                    <button
+                      type="button"
+                      disabled={verifySavingProvider === 'bing'}
+                      onClick={() => handleClearVerificationToken('bing')}
+                      className="rounded-xl border border-slate-200 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Clear Token
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={verifyLoading}
+                    onClick={loadVerifyStatus}
+                    className="rounded-xl border border-slate-200 px-3.5 py-2 font-semibold text-[#0B3765] hover:bg-slate-50"
+                  >
+                    {verifyLoading ? 'Checking...' : 'Check Live Tags & Sitemap'}
+                  </button>
+                </div>
+                {verifyStatus && (
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11px]">
+                    <div className="font-semibold text-[#0B3765]">Live Sitemap, Robots &amp; Bing Verification Probe</div>
+                    <div>Sitemap URL: <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-mono">{verifyStatus.sitemap?.url}</a> ({verifyStatus.sitemap?.localUrlCount} URLs)</div>
+                    <div>Robots.txt: <a href="/robots.txt" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-mono">{verifyStatus.robots?.url}</a> (Includes Sitemap: {verifyStatus.robots?.hasSitemapDirective ? 'Yes' : 'No'})</div>
+                    {verifyStatus.liveCheck && !verifyStatus.liveCheck.error && (
+                      <div>Production ({verifyStatus.liveCheck.checkedUrl}): Home HTTP {verifyStatus.liveCheck.homeStatus}, Bing Meta Tag Live: <strong>{verifyStatus.liveCheck.bingMetaLive ? 'Yes' : 'No'}</strong>, Sitemap HTTP {verifyStatus.liveCheck.sitemapStatus}</div>
+                    )}
+                  </div>
+                )}
               </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Bing Site URL</label>
-                <input
-                  type="text"
-                  value={googleCfg.bingSiteUrl || ''}
-                  onChange={(e) => { setGoogleCfg({ ...googleCfg, bingSiteUrl: e.target.value }); setHasUnsavedLocal(true); }}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono"
-                />
+
+              <div className="rounded-2xl border border-sky-200 bg-[#F4FAFF] p-5 space-y-3">
+                <h3 className="text-sm font-bold text-[#0B3765]">Step-by-Step Guide: Verify with Bing Webmaster Tools</h3>
+                <ol className="list-decimal pl-5 space-y-2 text-slate-700 leading-relaxed">
+                  <li>Open <a href="https://www.bing.com/webmasters" target="_blank" rel="noreferrer" className="text-[#078BC7] underline font-semibold">Bing Webmaster Tools</a> and sign in.</li>
+                  <li>Choose <strong>Add site manually</strong> and enter <code className="font-mono bg-white px-1.5 py-0.5 rounded border">https://vedantainternational.com</code> (or import automatically after verifying Google Search Console).</li>
+                  <li>Select the <strong>HTML Meta Tag</strong> option and copy only the hexadecimal string inside <code className="font-mono">content=&quot;...&quot;</code> (<code className="font-mono">msvalidate.01</code>).</li>
+                  <li>Paste the hex code above and click <strong>Validate, Save &amp; Publish Token</strong>.</li>
+                  <li>Confirm <strong>Production Bing Meta Tag Live: Yes</strong> above, then click <strong>Verify</strong> inside Bing Webmaster Tools.</li>
+                  <li>Once Bing confirms ownership, open <strong>Sitemaps</strong> in Bing Webmaster Tools and submit <code className="font-mono bg-white px-1.5 py-0.5 rounded border">https://vedantainternational.com/sitemap.xml</code>.</li>
+                </ol>
               </div>
             </div>
           )}

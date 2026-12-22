@@ -597,13 +597,14 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   }
 
   // Google Search Console, Bing Webmaster Tools, GA4, and GTM Integrations (only injected if configured)
-  const gscCode = googleCfg?.gscVerificationCode || globalSeo?.googleSearchConsoleCode;
+  $('meta[name="google-site-verification"], meta[name="msvalidate.01"]').remove();
+  const gscCode = String(googleCfg?.gscVerificationCode || globalSeo?.googleSearchConsoleCode || '').trim();
   if (gscCode) {
-    $('head').append(`<meta name="google-site-verification" content="${String(gscCode).replace(/"/g, '&quot;')}">`);
+    $('head').append(`<meta name="google-site-verification" content="${gscCode.replace(/"/g, '&quot;')}">`);
   }
-  const bingCode = googleCfg?.bingVerificationCode || '';
+  const bingCode = String(googleCfg?.bingVerificationCode || '').trim();
   if (bingCode) {
-    $('head').append(`<meta name="msvalidate.01" content="${String(bingCode).replace(/"/g, '&quot;')}">`);
+    $('head').append(`<meta name="msvalidate.01" content="${bingCode.replace(/"/g, '&quot;')}">`);
   }
   const ga4Id = googleCfg?.ga4MeasurementId || globalSeo?.googleAnalyticsId;
   if (ga4Id && /^G-[A-Z0-9]+$/i.test(ga4Id.trim()) && mode === 'published') {
@@ -2002,7 +2003,7 @@ export function renderProductCatalogueDetailPage(db, { categorySlug, productSlug
   return $.html();
 }
 
-export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://vedantainternational.com' } = {}) {
+export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://vedantainternational.com', gscCode = '', bingCode = '' } = {}) {
   const cleanBase = String(baseUrl || 'https://vedantainternational.com').replace(/\/$/, '');
   const slug = String(blogData?.slug || '').trim();
   const seo = blogData?.seo || {};
@@ -2029,6 +2030,14 @@ export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://veda
   upsertMeta('property', 'og:description', seo.ogDescription || metaDesc);
   upsertMeta('property', 'og:url', canonicalUrl);
 
+  $('meta[name="google-site-verification"], meta[name="msvalidate.01"]').remove();
+  if (String(gscCode || '').trim()) {
+    $('head').append(`  <meta name="google-site-verification" content="${String(gscCode).trim().replace(/"/g, '&quot;')}">\n`);
+  }
+  if (String(bingCode || '').trim()) {
+    $('head').append(`  <meta name="msvalidate.01" content="${String(bingCode).trim().replace(/"/g, '&quot;')}">\n`);
+  }
+
   const linkCan = $('link[rel="canonical"]');
   if (linkCan.length) linkCan.attr('href', canonicalUrl);
   else $('head').append(`  <link rel="canonical" href="${canonicalUrl}">\n`);
@@ -2048,13 +2057,23 @@ export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPref
   const siteSettings = settingsRow
     ? JSON.parse(mode === 'published' ? settingsRow.published_value : settingsRow.draft_value)
     : {};
+  const googleRow = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'google_integrations'").get();
+  const googleCfg = googleRow
+    ? JSON.parse(mode === 'published' ? googleRow.published_value : googleRow.draft_value)
+    : {};
+  const globalRow = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'global_seo'").get();
+  const globalSeo = globalRow
+    ? JSON.parse(mode === 'published' ? globalRow.published_value : globalRow.draft_value)
+    : {};
+  const gscCode = googleCfg?.gscVerificationCode || globalSeo?.googleSearchConsoleCode || '';
+  const bingCode = googleCfg?.bingVerificationCode || '';
   const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
 
   const staticBlogFile = path.join(config.referenceSiteDir, 'blog', `${blogData.slug}.html`);
   if (fs.existsSync(staticBlogFile) && blogSlug === row.slug) {
     // Preserve bespoke static layout & TOC for existing blog pages while syncing canonical/robots/meta
     const staticHtml = fs.readFileSync(staticBlogFile, 'utf8');
-    return syncBlogPostSeoHtml(staticHtml, blogData, { baseUrl });
+    return syncBlogPostSeoHtml(staticHtml, blogData, { baseUrl, gscCode, bingCode });
   }
 
   // Render dynamically created blog posts from Admin Panel using reference blog layout
@@ -2124,5 +2143,5 @@ export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPref
     } catch {}
   });
 
-  return syncBlogPostSeoHtml($.html(), blogData, { baseUrl });
+  return syncBlogPostSeoHtml($.html(), blogData, { baseUrl, gscCode, bingCode });
 }

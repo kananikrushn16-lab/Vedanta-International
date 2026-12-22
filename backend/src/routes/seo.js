@@ -19,7 +19,51 @@ import {
   validateJsonLdSchema,
 } from '../utils/schemaBuilder.js';
 
+import { renderWebsitePage } from '../utils/previewRenderer.js';
+
 const router = express.Router();
+
+function validateVerificationToken(provider, rawToken, { requireNonEmpty = false } = {}) {
+  const token = String(rawToken ?? '').trim();
+  const label = provider === 'bing' ? 'Bing Webmaster Tools (msvalidate.01)' : 'Google Search Console (google-site-verification)';
+
+  if (!token) {
+    if (requireNonEmpty) {
+      return { valid: false, error: `${label} token cannot be empty. Paste your real verification code first.` };
+    }
+    return { valid: true, token: '' };
+  }
+
+  if (/<meta|<|>|content\s*=|["'\s]/i.test(token)) {
+    return {
+      valid: false,
+      error: `Invalid ${label} token. Paste only the verification string inside content="...", without spaces, quotes, or <meta> HTML tags.`,
+    };
+  }
+
+  if (/^(?:placeholder|your[-_]?|example|dummy|fake|test[-_]?|sample|xxxx+|0000+|123456)/i.test(token)) {
+    return {
+      valid: false,
+      error: `Placeholder or test values are not permitted for ${label}. Enter your actual verification token.`,
+    };
+  }
+
+  if (provider === 'google' && !/^[A-Za-z0-9_-]{16,128}$/.test(token)) {
+    return {
+      valid: false,
+      error: 'Invalid Google Search Console token format. Expected 16?128 characters using letters, numbers, "-" or "_".',
+    };
+  }
+
+  if (provider === 'bing' && !/^[A-Fa-f0-9]{16,64}$/.test(token)) {
+    return {
+      valid: false,
+      error: 'Invalid Bing Webmaster token format. Expected a 16?64 character hexadecimal string (e.g. 32 hex digits).',
+    };
+  }
+
+  return { valid: true, token };
+}
 router.use(requireAuth);
 
 function readCfg(db, key) {
@@ -72,6 +116,20 @@ router.put('/global/draft', requireCsrf, (req, res) => {
   const b = req.body || {};
   const now = new Date().toISOString();
 
+  if (b.googleIntegrations) {
+    const gscCheck = validateVerificationToken('google', b.googleIntegrations.gscVerificationCode, { requireNonEmpty: false });
+    if (!gscCheck.valid) return res.status(400).json({ error: gscCheck.error });
+    const bingCheck = validateVerificationToken('bing', b.googleIntegrations.bingVerificationCode, { requireNonEmpty: false });
+    if (!bingCheck.valid) return res.status(400).json({ error: bingCheck.error });
+    b.googleIntegrations.gscVerificationCode = gscCheck.token;
+    b.googleIntegrations.bingVerificationCode = bingCheck.token;
+  }
+  if (b.globalSeo && b.globalSeo.googleSearchConsoleCode !== undefined) {
+    const gscLegacyCheck = validateVerificationToken('google', b.globalSeo.googleSearchConsoleCode, { requireNonEmpty: false });
+    if (!gscLegacyCheck.valid) return res.status(400).json({ error: gscLegacyCheck.error });
+    b.globalSeo.googleSearchConsoleCode = gscLegacyCheck.token;
+  }
+
   const updates = [
     ['global_seo', b.globalSeo],
     ['international_seo', b.internationalSeo],
@@ -121,6 +179,11 @@ router.post('/global/publish', requireCsrf, (req, res) => {
   // Validate required SEO fields before publishing
   const gSeo = readCfg(db, 'global_seo').draft;
   const lSeo = readCfg(db, 'local_seo').draft;
+  const googleDraft = readCfg(db, 'google_integrations').draft;
+  const gscPubCheck = validateVerificationToken('google', googleDraft?.gscVerificationCode || gSeo?.googleSearchConsoleCode || '', { requireNonEmpty: false });
+  if (!gscPubCheck.valid) return res.status(400).json({ error: gscPubCheck.error });
+  const bingPubCheck = validateVerificationToken('bing', googleDraft?.bingVerificationCode || '', { requireNonEmpty: false });
+  if (!bingPubCheck.valid) return res.status(400).json({ error: bingPubCheck.error });
   if (gSeo?.organizationSchema?.enabled && !gSeo.organizationSchema.name) {
     return res.status(400).json({ error: 'Validation failed: Organization Schema Name cannot be empty.' });
   }
@@ -1479,6 +1542,198 @@ router.post('/analyze-blog', (req, res) => {
     internalLinkSuggestions,
     relatedBlogSuggestions,
   });
+});
+
+// Dedicated Search Engine Verification endpoints (Google Search Console & Bing Webmaster Tools)
+router.get('/verification/status', async (_req, res) => {
+  const db = getDb();
+  const googleCfg = readCfg(db, 'google_integrations');
+  const globalSeo = readCfg(db, 'global_seo');
+  const settings = readCfg(db, 'website_settings').published;
+  const baseUrl = String(settings?.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+
+  const pubGsc = String(googleCfg.published?.gscVerificationCode || globalSeo.published?.googleSearchConsoleCode || '').trim();
+  const draftGsc = String(googleCfg.draft?.gscVerificationCode || globalSeo.draft?.googleSearchConsoleCode || '').trim();
+  const pubBing = String(googleCfg.published?.bingVerificationCode || '').trim();
+  const draftBing = String(googleCfg.draft?.bingVerificationCode || '').trim();
+
+  // Inspect locally rendered published Home HTML, sitemap.xml, and robots.txt
+  let localHomeHtml = '';
+  try {
+    localHomeHtml = renderWebsitePage(db, { pageSlug: 'home', mode: 'published', visual: false, assetPrefix: '/' });
+  } catch {}
+  const sitemapXml = generateSitemapXml(db, 'published');
+  const sitemapUrls = (sitemapXml.match(/<loc>/g) || []).length;
+  const robotsTxt = buildEffectiveRobotsTxt(globalSeo.published || {}, baseUrl);
+
+  const gscTagInLocalHtml = Boolean(pubGsc && localHomeHtml.includes(`name="google-site-verification"`) && localHomeHtml.includes(pubGsc));
+  const bingTagInLocalHtml = Boolean(pubBing && localHomeHtml.includes(`name="msvalidate.01"`) && localHomeHtml.includes(pubBing));
+
+  // Optionally probe live production domain for real tag / sitemap / robots status (never fake-verified)
+  let liveCheck = null;
+  if (/^https?:\/\//i.test(baseUrl)) {
+    try {
+      const [homeR, smR, robR] = await Promise.all([
+        fetch(`${baseUrl}/`, { headers: { 'User-Agent': 'Mozilla/5.0 VedantaSEO-VerifyCheck/1.0' } }),
+        fetch(`${baseUrl}/sitemap.xml`),
+        fetch(`${baseUrl}/robots.txt`),
+      ]);
+      const [liveHomeTxt, liveSmTxt, liveRobTxt] = await Promise.all([homeR.text(), smR.text(), robR.text()]);
+      liveCheck = {
+        checkedUrl: baseUrl,
+        homeStatus: homeR.status,
+        gscMetaLive: Boolean(pubGsc && liveHomeTxt.includes('google-site-verification') && liveHomeTxt.includes(pubGsc)),
+        bingMetaLive: Boolean(pubBing && liveHomeTxt.includes('msvalidate.01') && liveHomeTxt.includes(pubBing)),
+        sitemapStatus: smR.status,
+        sitemapUrlCount: (liveSmTxt.match(/<loc>/g) || []).length,
+        robotsStatus: robR.status,
+        robotsHasSitemap: new RegExp(`Sitemap:\s*${baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`, 'i').test(liveRobTxt),
+      };
+    } catch (err) {
+      liveCheck = { checkedUrl: baseUrl, error: err.message };
+    }
+  }
+
+  res.json({
+    google: {
+      configuredPublished: Boolean(pubGsc),
+      configuredDraft: Boolean(draftGsc),
+      hasUnpublishedChanges: pubGsc !== draftGsc,
+      token: draftGsc,
+      publishedToken: pubGsc,
+      propertyUrl: googleCfg.draft?.gscPropertyUrl || `${baseUrl}/`,
+      metaTagRenderedLocally: gscTagInLocalHtml,
+      ownershipNote: pubGsc
+        ? 'Token saved & active in HTML <head>. Complete final Click "Verify" step in Google Search Console.'
+        : 'Not configured yet. No verification token present.',
+    },
+    bing: {
+      configuredPublished: Boolean(pubBing),
+      configuredDraft: Boolean(draftBing),
+      hasUnpublishedChanges: pubBing !== draftBing,
+      token: draftBing,
+      publishedToken: pubBing,
+      siteUrl: googleCfg.draft?.bingSiteUrl || baseUrl,
+      metaTagRenderedLocally: bingTagInLocalHtml,
+      ownershipNote: pubBing
+        ? 'Token saved & active in HTML <head>. Complete final Click "Verify" step in Bing Webmaster Tools.'
+        : 'Not configured yet. No verification token present.',
+    },
+    sitemap: {
+      url: `${baseUrl}/sitemap.xml`,
+      localUrlCount: sitemapUrls,
+      validXml: sitemapXml.startsWith('<?xml') && sitemapXml.includes('<urlset'),
+    },
+    robots: {
+      url: `${baseUrl}/robots.txt`,
+      hasSitemapDirective: /Sitemap:\s*https?:\/\//i.test(robotsTxt),
+      content: robotsTxt,
+    },
+    liveCheck,
+  });
+});
+
+router.post('/verification/save', requireCsrf, (req, res) => {
+  const db = getDb();
+  const provider = String(req.body?.provider || '').toLowerCase();
+  if (provider !== 'google' && provider !== 'bing') {
+    return res.status(400).json({ error: 'Provider must be "google" or "bing".' });
+  }
+
+  const check = validateVerificationToken(provider, req.body?.token, { requireNonEmpty: true });
+  if (!check.valid) return res.status(400).json({ error: check.error });
+
+  const publishNow = req.body?.publishNow !== false;
+  const now = new Date().toISOString();
+  const gRow = readCfg(db, 'google_integrations');
+  const nextDraft = { ...(gRow.draft || {}) };
+  const nextPub = { ...(gRow.published || {}) };
+
+  if (provider === 'google') {
+    nextDraft.gscVerificationCode = check.token;
+    if (req.body?.propertyUrl !== undefined) nextDraft.gscPropertyUrl = String(req.body.propertyUrl).trim();
+    if (publishNow) {
+      nextPub.gscVerificationCode = check.token;
+      if (req.body?.propertyUrl !== undefined) nextPub.gscPropertyUrl = String(req.body.propertyUrl).trim();
+    }
+    // Keep global_seo.googleSearchConsoleCode synced too
+    const gsRow = readCfg(db, 'global_seo');
+    const gsDraft = { ...(gsRow.draft || {}), googleSearchConsoleCode: check.token };
+    const gsPub = publishNow ? { ...(gsRow.published || {}), googleSearchConsoleCode: check.token } : gsRow.published;
+    db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, has_unpublished_changes = ?, updated_at = ?, published_at = CASE WHEN ? = 1 THEN ? ELSE published_at END WHERE key = ?')
+      .run(JSON.stringify(gsDraft), JSON.stringify(gsPub), publishNow ? 0 : 1, now, publishNow ? 1 : 0, now, 'global_seo');
+  } else {
+    nextDraft.bingVerificationCode = check.token;
+    if (req.body?.propertyUrl !== undefined) nextDraft.bingSiteUrl = String(req.body.propertyUrl).trim();
+    if (publishNow) {
+      nextPub.bingVerificationCode = check.token;
+      if (req.body?.propertyUrl !== undefined) nextPub.bingSiteUrl = String(req.body.propertyUrl).trim();
+    }
+  }
+
+  db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, has_unpublished_changes = ?, updated_at = ?, published_at = CASE WHEN ? = 1 THEN ? ELSE published_at END WHERE key = ?')
+    .run(JSON.stringify(nextDraft), JSON.stringify(nextPub), publishNow ? 0 : 1, now, publishNow ? 1 : 0, now, 'google_integrations');
+
+  recordSiteConfigChange(db, {
+    key: 'google_integrations',
+    pageName: 'SEO Management',
+    sectionName: provider === 'google' ? 'Google Search Console Verification' : 'Bing Webmaster Tools Verification',
+    prevVal: gRow.published,
+    nextVal: publishNow ? nextPub : nextDraft,
+    action: publishNow ? 'publish' : 'save_draft',
+    adminUser: req.user.email,
+    isLive: publishNow,
+  });
+
+  if (publishNow) exportPublishedIntegrationBundle(db);
+
+  logActivity(db, {
+    userId: req.user.id,
+    userEmail: req.user.email,
+    action: provider === 'google' ? 'GSC_VERIFICATION_SAVED' : 'BING_VERIFICATION_SAVED',
+    targetType: 'seo',
+    details: `${publishNow ? 'Published' : 'Saved draft'} ${provider} verification token`,
+    ipAddress: getClientIp(req),
+  });
+
+  res.json({
+    success: true,
+    provider,
+    token: check.token,
+    published: publishNow,
+    googleIntegrations: publishNow ? nextPub : nextDraft,
+  });
+});
+
+router.post('/verification/clear', requireCsrf, (req, res) => {
+  const db = getDb();
+  const provider = String(req.body?.provider || '').toLowerCase();
+  if (provider !== 'google' && provider !== 'bing') {
+    return res.status(400).json({ error: 'Provider must be "google" or "bing".' });
+  }
+  const now = new Date().toISOString();
+  const gRow = readCfg(db, 'google_integrations');
+  const nextDraft = { ...(gRow.draft || {}) };
+  const nextPub = { ...(gRow.published || {}) };
+
+  if (provider === 'google') {
+    nextDraft.gscVerificationCode = '';
+    nextPub.gscVerificationCode = '';
+    const gsRow = readCfg(db, 'global_seo');
+    const gsDraft = { ...(gsRow.draft || {}), googleSearchConsoleCode: '' };
+    const gsPub = { ...(gsRow.published || {}), googleSearchConsoleCode: '' };
+    db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, has_unpublished_changes = 0, updated_at = ?, published_at = ? WHERE key = ?')
+      .run(JSON.stringify(gsDraft), JSON.stringify(gsPub), now, now, 'global_seo');
+  } else {
+    nextDraft.bingVerificationCode = '';
+    nextPub.bingVerificationCode = '';
+  }
+
+  db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, has_unpublished_changes = 0, updated_at = ?, published_at = ? WHERE key = ?')
+    .run(JSON.stringify(nextDraft), JSON.stringify(nextPub), now, now, 'google_integrations');
+
+  exportPublishedIntegrationBundle(db);
+  res.json({ success: true, provider, cleared: true });
 });
 
 export default router;
