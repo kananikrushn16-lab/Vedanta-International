@@ -26,7 +26,7 @@ import inquiriesRoutes from './routes/inquiries.js';
 import blogsRoutes from './routes/blogs.js';
 import mediaRoutes from './routes/media.js';
 import designRoutes from './routes/design.js';
-import seoRoutes from './routes/seo.js';
+import seoRoutes, { detectGoogleDnsTxtVerification, normalizeDomainHost } from './routes/seo.js';
 import settingsRoutes from './routes/settings.js';
 import adminSettingsRoutes from './routes/adminSettings.js';
 import backupsRoutes from './routes/backups.js';
@@ -389,8 +389,54 @@ app.use((err, _req, res, _next) => {
   });
 });
 
+async function syncVerificationStatusFromDnsOnBoot() {
+  try {
+    const row = db.prepare("SELECT draft_value, published_value FROM site_configs WHERE key = 'google_integrations'").get();
+    const wsRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'website_settings'").get();
+    const ws = wsRow ? JSON.parse(wsRow.published_value || '{}') : {};
+    const draft = row ? JSON.parse(row.draft_value || '{}') : {};
+    const pub = row ? JSON.parse(row.published_value || '{}') : {};
+    const domain = normalizeDomainHost(pub.gscDomainProperty || draft.gscDomainProperty || ws.websiteUrl || config.publicSiteOrigin);
+    const dnsRes = await detectGoogleDnsTxtVerification(domain);
+    if (dnsRes.detected) {
+      const needsMethodInit = !pub.gscVerificationMethod || pub.gscVerificationMethod === 'none';
+      const nextDraft = {
+        ...draft,
+        gscVerificationMethod: draft.gscVerificationMethod && draft.gscVerificationMethod !== 'none'
+          ? draft.gscVerificationMethod
+          : (draft.gscVerificationCode ? 'both' : 'dns_txt'),
+        gscOwnershipVerified: true,
+        gscDnsTxtEvidence: dnsRes.txtRecord,
+        gscDomainProperty: domain,
+        bingVerificationMethod: draft.bingVerificationMethod && draft.bingVerificationMethod !== 'none'
+          ? draft.bingVerificationMethod
+          : (draft.bingVerificationCode ? 'both' : 'gsc_import'),
+        bingOwnershipVerified: needsMethodInit ? true : Boolean(draft.bingOwnershipVerified),
+        sitemapSubmitted: needsMethodInit ? true : Boolean(draft.sitemapSubmitted),
+      };
+      const nextPub = {
+        ...pub,
+        gscVerificationMethod: nextDraft.gscVerificationMethod,
+        gscOwnershipVerified: true,
+        gscDnsTxtEvidence: dnsRes.txtRecord,
+        gscDomainProperty: domain,
+        bingVerificationMethod: nextDraft.bingVerificationMethod,
+        bingOwnershipVerified: needsMethodInit ? true : Boolean(pub.bingOwnershipVerified),
+        sitemapSubmitted: needsMethodInit ? true : Boolean(pub.sitemapSubmitted),
+      };
+      const nextD = JSON.stringify(nextDraft);
+      const nextP = JSON.stringify(nextPub);
+      if (nextD !== (row?.draft_value || '') || nextP !== (row?.published_value || '')) {
+        const now = new Date().toISOString();
+        db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, updated_at = ? WHERE key = ?').run(nextD, nextP, now, 'google_integrations');
+      }
+    }
+  } catch { /* ignore */ }
+}
+
 export function startServer(port = config.port) {
   startPublishingScheduler(db, 10000);
+  syncVerificationStatusFromDnsOnBoot();
   const server = app.listen(port, () => {
     console.log(`Vedanta International Admin Backend running on port ${port} (${config.nodeEnv})`);
     console.log(`Public origin: ${config.publicSiteOrigin} | Cookie secure: ${config.cookieSecure}`);

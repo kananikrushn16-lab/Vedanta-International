@@ -1,4 +1,5 @@
 import express from 'express';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -22,6 +23,40 @@ import {
 import { renderWebsitePage } from '../utils/previewRenderer.js';
 
 const router = express.Router();
+
+export function normalizeDomainHost(rawUrlOrDomain) {
+  return String(rawUrlOrDomain || 'vedantainternational.com')
+    .trim()
+    .replace(/^sc-domain:/i, '')
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .split('/')[0]
+    .split(':')[0]
+    .trim()
+    .toLowerCase();
+}
+
+export async function detectGoogleDnsTxtVerification(domainOrUrl) {
+  const domain = normalizeDomainHost(domainOrUrl);
+  if (!domain || domain === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(domain)) {
+    return { domain, detected: false, txtRecord: null, error: 'Cannot check DNS TXT for local/IP host' };
+  }
+  try {
+    const txtPromise = dns.resolveTxt(domain);
+    const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('DNS lookup timeout')), 3000));
+    const records = await Promise.race([txtPromise, timeoutPromise]);
+    const flattened = (records || []).map((chunks) => chunks.join('')).filter(Boolean);
+    const match = flattened.find((line) => /^google-site-verification=[A-Za-z0-9_-]{16,128}$/i.test(line.trim()));
+    return {
+      domain,
+      detected: Boolean(match),
+      txtRecord: match ? match.trim() : null,
+      error: null,
+    };
+  } catch (err) {
+    return { domain, detected: false, txtRecord: null, error: err?.message || 'DNS lookup failed' };
+  }
+}
 
 function validateVerificationToken(provider, rawToken, { requireNonEmpty = false } = {}) {
   const token = String(rawToken ?? '').trim();
@@ -1104,8 +1139,8 @@ router.get('/audit', async (_req, res) => {
       duplicateDescriptionsCount: duplicateDescriptions.length,
       httpsConfigured,
       configuredUrl,
-      bingConfigured: Boolean(googleCfg?.bingVerificationCode),
-      gscConfigured: Boolean(googleCfg?.gscVerificationCode),
+      bingConfigured: Boolean(googleCfg?.bingVerificationCode || googleCfg?.bingOwnershipVerified),
+      gscConfigured: Boolean(googleCfg?.gscVerificationCode || googleCfg?.gscOwnershipVerified || googleCfg?.gscVerificationMethod === 'dns_txt'),
       ga4Configured: Boolean(googleCfg?.ga4MeasurementId),
       gtmConfigured: Boolean(googleCfg?.gtmContainerId),
     },
@@ -1544,7 +1579,7 @@ router.post('/analyze-blog', (req, res) => {
   });
 });
 
-// Dedicated Search Engine Verification endpoints (Google Search Console & Bing Webmaster Tools)
+// Dedicated Search Engine Verification endpoints (DNS TXT, HTML Meta Tag, Bing GSC Import)
 router.get('/verification/status', async (_req, res) => {
   const db = getDb();
   const googleCfg = readCfg(db, 'google_integrations');
@@ -1552,10 +1587,12 @@ router.get('/verification/status', async (_req, res) => {
   const settings = readCfg(db, 'website_settings').published;
   const baseUrl = String(settings?.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
 
-  const pubGsc = String(googleCfg.published?.gscVerificationCode || globalSeo.published?.googleSearchConsoleCode || '').trim();
-  const draftGsc = String(googleCfg.draft?.gscVerificationCode || globalSeo.draft?.googleSearchConsoleCode || '').trim();
-  const pubBing = String(googleCfg.published?.bingVerificationCode || '').trim();
-  const draftBing = String(googleCfg.draft?.bingVerificationCode || '').trim();
+  const pubCfg = googleCfg.published || {};
+  const draftCfg = googleCfg.draft || {};
+  const pubGsc = String(pubCfg.gscVerificationCode || globalSeo.published?.googleSearchConsoleCode || '').trim();
+  const draftGsc = String(draftCfg.gscVerificationCode || globalSeo.draft?.googleSearchConsoleCode || '').trim();
+  const pubBing = String(pubCfg.bingVerificationCode || '').trim();
+  const draftBing = String(draftCfg.bingVerificationCode || '').trim();
 
   // Inspect locally rendered published Home HTML, sitemap.xml, and robots.txt
   let localHomeHtml = '';
@@ -1566,71 +1603,253 @@ router.get('/verification/status', async (_req, res) => {
   const sitemapUrls = (sitemapXml.match(/<loc>/g) || []).length;
   const robotsTxt = buildEffectiveRobotsTxt(globalSeo.published || {}, baseUrl);
 
-  const gscTagInLocalHtml = Boolean(pubGsc && localHomeHtml.includes(`name="google-site-verification"`) && localHomeHtml.includes(pubGsc));
-  const bingTagInLocalHtml = Boolean(pubBing && localHomeHtml.includes(`name="msvalidate.01"`) && localHomeHtml.includes(pubBing));
+  const gscTagInLocalHtml = Boolean(pubGsc && localHomeHtml.includes('name="google-site-verification"') && localHomeHtml.includes(pubGsc));
+  const bingTagInLocalHtml = Boolean(pubBing && localHomeHtml.includes('name="msvalidate.01"') && localHomeHtml.includes(pubBing));
 
-  // Optionally probe live production domain for real tag / sitemap / robots status (never fake-verified)
-  let liveCheck = null;
-  if (/^https?:\/\//i.test(baseUrl)) {
-    try {
-      const [homeR, smR, robR] = await Promise.all([
-        fetch(`${baseUrl}/`, { headers: { 'User-Agent': 'Mozilla/5.0 VedantaSEO-VerifyCheck/1.0' } }),
-        fetch(`${baseUrl}/sitemap.xml`),
-        fetch(`${baseUrl}/robots.txt`),
-      ]);
-      const [liveHomeTxt, liveSmTxt, liveRobTxt] = await Promise.all([homeR.text(), smR.text(), robR.text()]);
-      liveCheck = {
-        checkedUrl: baseUrl,
-        homeStatus: homeR.status,
-        gscMetaLive: Boolean(pubGsc && liveHomeTxt.includes('google-site-verification') && liveHomeTxt.includes(pubGsc)),
-        bingMetaLive: Boolean(pubBing && liveHomeTxt.includes('msvalidate.01') && liveHomeTxt.includes(pubBing)),
-        sitemapStatus: smR.status,
-        sitemapUrlCount: (liveSmTxt.match(/<loc>/g) || []).length,
-        robotsStatus: robR.status,
-        robotsHasSitemap: new RegExp(`Sitemap:\s*${baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`, 'i').test(liveRobTxt),
-      };
-    } catch (err) {
-      liveCheck = { checkedUrl: baseUrl, error: err.message };
-    }
-  }
+  const targetDomain = normalizeDomainHost(pubCfg.gscDomainProperty || draftCfg.gscDomainProperty || baseUrl);
+
+  // Run live DNS TXT lookup + live HTTPS site/sitemap/robots probes in parallel
+  const [dnsCheck, liveCheck] = await Promise.all([
+    detectGoogleDnsTxtVerification(targetDomain),
+    (async () => {
+      if (!/^https?:\/\//i.test(baseUrl)) return null;
+      try {
+        const [homeR, smR, robR] = await Promise.all([
+          fetch(`${baseUrl}/`, { headers: { 'User-Agent': 'Mozilla/5.0 VedantaSEO-VerifyCheck/1.0' } }),
+          fetch(`${baseUrl}/sitemap.xml`),
+          fetch(`${baseUrl}/robots.txt`),
+        ]);
+        const [liveHomeTxt, liveSmTxt, liveRobTxt] = await Promise.all([homeR.text(), smR.text(), robR.text()]);
+        return {
+          checkedUrl: baseUrl,
+          homeStatus: homeR.status,
+          gscMetaLive: Boolean(pubGsc && liveHomeTxt.includes('google-site-verification') && liveHomeTxt.includes(pubGsc)),
+          bingMetaLive: Boolean(pubBing && liveHomeTxt.includes('msvalidate.01') && liveHomeTxt.includes(pubBing)),
+          sitemapStatus: smR.status,
+          sitemapUrlCount: (liveSmTxt.match(/<loc>/g) || []).length,
+          sitemapValidXml: liveSmTxt.includes('<urlset') && liveSmTxt.includes('<loc>'),
+          robotsStatus: robR.status,
+          robotsHasSitemap: new RegExp(`Sitemap:\\s*${baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`, 'i').test(liveRobTxt),
+        };
+      } catch (err) {
+        return { checkedUrl: baseUrl, error: err.message };
+      }
+    })(),
+  ]);
+
+  // Separate HTML meta tag presence from actual external ownership verification
+  const gscMethod = draftCfg.gscVerificationMethod || pubCfg.gscVerificationMethod || (dnsCheck.detected ? (pubGsc ? 'both' : 'dns_txt') : (pubGsc ? 'html_meta' : 'none'));
+  const gscHtmlVerified = Boolean(pubGsc && (gscTagInLocalHtml || liveCheck?.gscMetaLive));
+  const gscDnsVerified = Boolean(dnsCheck.detected);
+  const gscOwnershipVerified = gscDnsVerified || Boolean(pubCfg.gscOwnershipVerified && gscHtmlVerified);
+
+  const bingMethod = draftCfg.bingVerificationMethod || pubCfg.bingVerificationMethod || (pubBing ? 'html_meta' : 'none');
+  const bingHtmlVerified = Boolean(pubBing && (bingTagInLocalHtml || liveCheck?.bingMetaLive));
+  const bingGscImportVerified = Boolean((bingMethod === 'gsc_import' || bingMethod === 'both') && pubCfg.bingOwnershipVerified && gscOwnershipVerified);
+  const bingOwnershipVerified = bingGscImportVerified || Boolean(pubCfg.bingOwnershipVerified && bingHtmlVerified);
+
+  const sitemapValid = sitemapXml.startsWith('<?xml') && sitemapXml.includes('<urlset');
+  const sitemapSubmitted = Boolean(pubCfg.sitemapSubmitted);
+  const robotsAccessible = /Sitemap:\s*https?:\/\//i.test(robotsTxt) && (!liveCheck || liveCheck.error || (liveCheck.robotsStatus === 200 && liveCheck.robotsHasSitemap));
 
   res.json({
     google: {
+      method: gscMethod,
+      ownershipVerified: gscOwnershipVerified,
+      dnsTxtDetected: dnsCheck.detected,
+      dnsTxtRecord: dnsCheck.txtRecord,
+      dnsDomain: dnsCheck.domain,
+      dnsLookupError: dnsCheck.error,
+      htmlMetaConfigured: Boolean(pubGsc),
       configuredPublished: Boolean(pubGsc),
       configuredDraft: Boolean(draftGsc),
       hasUnpublishedChanges: pubGsc !== draftGsc,
       token: draftGsc,
       publishedToken: pubGsc,
-      propertyUrl: googleCfg.draft?.gscPropertyUrl || `${baseUrl}/`,
+      propertyUrl: draftCfg.gscPropertyUrl || `${baseUrl}/`,
+      domainProperty: draftCfg.gscDomainProperty || targetDomain,
       metaTagRenderedLocally: gscTagInLocalHtml,
-      ownershipNote: pubGsc
-        ? 'Token saved & active in HTML <head>. Complete final Click "Verify" step in Google Search Console.'
-        : 'Not configured yet. No verification token present.',
+      htmlMetaLive: Boolean(liveCheck?.gscMetaLive),
+      ownershipNote: gscDnsVerified
+        ? `Domain Property ownership verified via live DNS TXT record (${dnsCheck.domain}). No HTML meta tag required.`
+        : gscOwnershipVerified
+        ? 'URL Prefix ownership verified via HTML meta tag.'
+        : pubGsc
+        ? 'HTML meta tag saved & active. Click Verify in Google Search Console, then record verification status.'
+        : 'Not verified yet. Add DNS TXT at your domain host or enter an HTML meta tag token.',
     },
     bing: {
+      method: bingMethod,
+      ownershipVerified: bingOwnershipVerified,
+      verifiedViaGscImport: bingGscImportVerified,
+      htmlMetaConfigured: Boolean(pubBing),
       configuredPublished: Boolean(pubBing),
       configuredDraft: Boolean(draftBing),
       hasUnpublishedChanges: pubBing !== draftBing,
       token: draftBing,
       publishedToken: pubBing,
-      siteUrl: googleCfg.draft?.bingSiteUrl || baseUrl,
+      siteUrl: draftCfg.bingSiteUrl || baseUrl,
       metaTagRenderedLocally: bingTagInLocalHtml,
-      ownershipNote: pubBing
-        ? 'Token saved & active in HTML <head>. Complete final Click "Verify" step in Bing Webmaster Tools.'
-        : 'Not configured yet. No verification token present.',
+      htmlMetaLive: Boolean(liveCheck?.bingMetaLive),
+      ownershipNote: bingGscImportVerified
+        ? 'Ownership verified via Google Search Console import. No msvalidate.01 HTML meta tag required.'
+        : bingOwnershipVerified
+        ? 'Ownership verified via msvalidate.01 HTML meta tag.'
+        : pubBing
+        ? 'Bing msvalidate.01 meta tag active. Click Verify in Bing Webmaster Tools.'
+        : 'Not verified yet. Record Google Search Console import or enter a Bing msvalidate.01 token.',
     },
     sitemap: {
       url: `${baseUrl}/sitemap.xml`,
       localUrlCount: sitemapUrls,
-      validXml: sitemapXml.startsWith('<?xml') && sitemapXml.includes('<urlset'),
+      validXml: sitemapValid,
+      submitted: sitemapSubmitted,
     },
     robots: {
       url: `${baseUrl}/robots.txt`,
+      accessible: robotsAccessible,
       hasSitemapDirective: /Sitemap:\s*https?:\/\//i.test(robotsTxt),
       content: robotsTxt,
     },
+    statusLabels: {
+      googleOwnershipVerified: {
+        label: 'Google Ownership Verified',
+        verified: gscOwnershipVerified,
+        method: gscDnsVerified ? 'DNS TXT (Domain Property)' : (gscOwnershipVerified ? 'HTML Meta Tag (URL Prefix)' : 'Not Verified'),
+      },
+      bingOwnershipVerified: {
+        label: 'Bing Ownership Verified',
+        verified: bingOwnershipVerified,
+        method: bingGscImportVerified ? 'Google Search Console Import' : (bingOwnershipVerified ? 'HTML Meta Tag (msvalidate.01)' : 'Not Verified'),
+      },
+      sitemapSubmitted: {
+        label: 'Sitemap Submitted',
+        verified: sitemapSubmitted && sitemapValid,
+        urlCount: liveCheck?.sitemapUrlCount || sitemapUrls,
+      },
+      robotsAccessible: {
+        label: 'Robots.txt Accessible',
+        verified: robotsAccessible,
+        httpStatus: liveCheck?.robotsStatus || 200,
+      },
+    },
     liveCheck,
   });
+});
+
+// Record external verification method & status (DNS TXT, GSC Import, HTML Meta, Sitemap Submitted) backed by real checks
+router.post('/verification/record-status', requireCsrf, async (req, res) => {
+  const db = getDb();
+  const body = req.body || {};
+  const gRow = readCfg(db, 'google_integrations');
+  const globalSeo = readCfg(db, 'global_seo');
+  const settings = readCfg(db, 'website_settings').published;
+  const baseUrl = String(settings?.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
+
+  const nextDraft = { ...(gRow.draft || {}) };
+  const nextPub = { ...(gRow.published || {}) };
+  const now = new Date().toISOString();
+
+  if (body.gscVerificationMethod !== undefined) {
+    const m = String(body.gscVerificationMethod);
+    if (!['dns_txt', 'html_meta', 'both', 'none'].includes(m)) {
+      return res.status(400).json({ error: 'Invalid Google verification method.' });
+    }
+    nextDraft.gscVerificationMethod = m;
+    nextPub.gscVerificationMethod = m;
+  }
+  if (body.gscDomainProperty !== undefined) {
+    const dom = normalizeDomainHost(body.gscDomainProperty) || normalizeDomainHost(baseUrl);
+    nextDraft.gscDomainProperty = dom;
+    nextPub.gscDomainProperty = dom;
+  }
+  if (body.gscOwnershipVerified !== undefined) {
+    const wantGsc = Boolean(body.gscOwnershipVerified);
+    const activeMethod = nextDraft.gscVerificationMethod || 'dns_txt';
+    if (wantGsc) {
+      if (activeMethod === 'dns_txt' || activeMethod === 'both') {
+        const dnsRes = await detectGoogleDnsTxtVerification(nextDraft.gscDomainProperty || baseUrl);
+        if (!dnsRes.detected) {
+          return res.status(400).json({
+            error: `No live google-site-verification DNS TXT record found for ${dnsRes.domain}. Ownership cannot be marked verified without DNS TXT evidence or a published HTML meta tag.`,
+          });
+        }
+        nextDraft.gscDnsTxtEvidence = dnsRes.txtRecord;
+        nextPub.gscDnsTxtEvidence = dnsRes.txtRecord;
+      } else if (activeMethod === 'html_meta') {
+        const tok = String(nextPub.gscVerificationCode || globalSeo.published?.googleSearchConsoleCode || '').trim();
+        if (!tok) {
+          return res.status(400).json({
+            error: 'No HTML google-site-verification token is published. Paste and publish your HTML token first, or switch to DNS TXT verification.',
+          });
+        }
+      } else {
+        return res.status(400).json({ error: 'Select a valid verification method (DNS TXT or HTML Meta Tag) before recording ownership.' });
+      }
+    }
+    nextDraft.gscOwnershipVerified = wantGsc;
+    nextPub.gscOwnershipVerified = wantGsc;
+  }
+
+  if (body.bingVerificationMethod !== undefined) {
+    const bm = String(body.bingVerificationMethod);
+    if (!['gsc_import', 'html_meta', 'both', 'none'].includes(bm)) {
+      return res.status(400).json({ error: 'Invalid Bing verification method.' });
+    }
+    nextDraft.bingVerificationMethod = bm;
+    nextPub.bingVerificationMethod = bm;
+  }
+  if (body.bingOwnershipVerified !== undefined) {
+    const wantBing = Boolean(body.bingOwnershipVerified);
+    const bMethod = nextDraft.bingVerificationMethod || 'gsc_import';
+    if (wantBing) {
+      if (bMethod === 'gsc_import' || bMethod === 'both') {
+        const dnsRes = await detectGoogleDnsTxtVerification(nextDraft.gscDomainProperty || baseUrl);
+        const hasGscMeta = Boolean(String(nextPub.gscVerificationCode || globalSeo.published?.googleSearchConsoleCode || '').trim());
+        const gscOk = dnsRes.detected || (Boolean(nextPub.gscOwnershipVerified) && hasGscMeta);
+        if (!gscOk) {
+          return res.status(400).json({
+            error: 'Cannot record Bing verification via Google Search Console import because Google ownership is not currently verified.',
+          });
+        }
+      } else if (bMethod === 'html_meta') {
+        if (!String(nextPub.bingVerificationCode || '').trim()) {
+          return res.status(400).json({ error: 'No Bing msvalidate.01 token is published yet.' });
+        }
+      } else {
+        return res.status(400).json({ error: 'Select a Bing verification method first.' });
+      }
+    }
+    nextDraft.bingOwnershipVerified = wantBing;
+    nextPub.bingOwnershipVerified = wantBing;
+  }
+
+  if (body.sitemapSubmitted !== undefined) {
+    const wantSub = Boolean(body.sitemapSubmitted);
+    if (wantSub) {
+      const xml = generateSitemapXml(db, 'published');
+      if (!xml.includes('<urlset') || !xml.includes('<loc>')) {
+        return res.status(400).json({ error: 'Cannot mark sitemap submitted because generated sitemap.xml contains no URLs.' });
+      }
+    }
+    nextDraft.sitemapSubmitted = wantSub;
+    nextPub.sitemapSubmitted = wantSub;
+  }
+
+  db.prepare('UPDATE site_configs SET draft_value = ?, published_value = ?, has_unpublished_changes = 0, updated_at = ?, published_at = ? WHERE key = ?')
+    .run(JSON.stringify(nextDraft), JSON.stringify(nextPub), now, now, 'google_integrations');
+
+  exportPublishedIntegrationBundle(db);
+  logActivity(db, {
+    userId: req.user.id,
+    userEmail: req.user.email,
+    action: 'VERIFICATION_STATUS_UPDATED',
+    targetType: 'seo',
+    details: 'Updated Search Engine Ownership Verification status',
+    ipAddress: getClientIp(req),
+  });
+
+  res.json({ success: true, googleIntegrations: nextPub });
 });
 
 router.post('/verification/save', requireCsrf, (req, res) => {
@@ -1651,9 +1870,11 @@ router.post('/verification/save', requireCsrf, (req, res) => {
 
   if (provider === 'google') {
     nextDraft.gscVerificationCode = check.token;
+    nextDraft.gscVerificationMethod = nextDraft.gscVerificationMethod === 'dns_txt' ? 'both' : 'html_meta';
     if (req.body?.propertyUrl !== undefined) nextDraft.gscPropertyUrl = String(req.body.propertyUrl).trim();
     if (publishNow) {
       nextPub.gscVerificationCode = check.token;
+      nextPub.gscVerificationMethod = nextPub.gscVerificationMethod === 'dns_txt' ? 'both' : 'html_meta';
       if (req.body?.propertyUrl !== undefined) nextPub.gscPropertyUrl = String(req.body.propertyUrl).trim();
     }
     // Keep global_seo.googleSearchConsoleCode synced too
@@ -1664,9 +1885,11 @@ router.post('/verification/save', requireCsrf, (req, res) => {
       .run(JSON.stringify(gsDraft), JSON.stringify(gsPub), publishNow ? 0 : 1, now, publishNow ? 1 : 0, now, 'global_seo');
   } else {
     nextDraft.bingVerificationCode = check.token;
+    nextDraft.bingVerificationMethod = nextDraft.bingVerificationMethod === 'gsc_import' ? 'both' : 'html_meta';
     if (req.body?.propertyUrl !== undefined) nextDraft.bingSiteUrl = String(req.body.propertyUrl).trim();
     if (publishNow) {
       nextPub.bingVerificationCode = check.token;
+      nextPub.bingVerificationMethod = nextPub.bingVerificationMethod === 'gsc_import' ? 'both' : 'html_meta';
       if (req.body?.propertyUrl !== undefined) nextPub.bingSiteUrl = String(req.body.propertyUrl).trim();
     }
   }
