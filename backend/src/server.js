@@ -16,7 +16,8 @@ import {
   renderBlogPostPage,
 } from './utils/previewRenderer.js';
 import { syncAlphabeticalProductOrders } from './utils/catalogRenderer.js';
-import { generateSitemapXml, buildEffectiveRobotsTxt, generateLlmsTxt } from './utils/bundleExporter.js';
+import { generateSitemapXml, buildEffectiveRobotsTxt, generateLlmsTxt, exportPublishedIntegrationBundle } from './utils/bundleExporter.js';
+import { ensureInternationalSeoUpgrade } from './utils/internationalSeoHelper.js';
 
 import authRoutes from './routes/auth.js';
 import dashboardRoutes from './routes/dashboard.js';
@@ -435,6 +436,7 @@ async function syncVerificationStatusFromDnsOnBoot() {
 }
 
 export function startServer(port = config.port) {
+  ensureInternationalSeoUpgrade(db, exportPublishedIntegrationBundle);
   startPublishingScheduler(db, 10000);
   syncVerificationStatusFromDnsOnBoot();
   const server = app.listen(port, () => {

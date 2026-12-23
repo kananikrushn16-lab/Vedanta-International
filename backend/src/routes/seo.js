@@ -21,6 +21,13 @@ import {
 } from '../utils/schemaBuilder.js';
 
 import { renderWebsitePage } from '../utils/previewRenderer.js';
+import {
+  TARGET_COUNTRIES,
+  buildProductSeoSuggestion,
+  checkProductSeoCompleteness,
+  computeCountryKeywordCoverage,
+  formatCountryKeywordsString,
+} from '../utils/internationalSeoHelper.js';
 
 const router = express.Router();
 
@@ -417,9 +424,11 @@ router.get('/entities', (_req, res) => {
       seoTitle: '',
       metaDescription: '',
       urlSlug: `products/${r.category}/${r.slug}`,
+      h1Heading: dd.name || r.slug,
       focusKeyword: '',
       additionalKeywords: '',
       keywords: '',
+      countryTargets: { malaysia: '', thailand: '', vietnam: '', indonesia: '' },
       countryKeywords: '',
       imageAlt: dd.imageAlt || '',
       imageTitle: '',
@@ -433,18 +442,25 @@ router.get('/entities', (_req, res) => {
       ...(dd.seo || {}),
     };
     const check = scoreEntitySeo(seo, dd.imageAlt || seo.imageAlt || '');
+    const completeness = checkProductSeoCompleteness(dd, seo);
     return {
       id: r.id,
       slug: dd.slug || r.slug,
       name: dd.name || r.slug,
       category: dd.category || r.category,
+      subcategory: dd.subcategory || '',
+      origin: dd.origin || 'India',
+      shortDesc: dd.shortDesc || '',
+      detailedDesc: dd.detailedDesc || '',
       image: dd.image || '',
       imageAlt: dd.imageAlt || '',
       isPublished: Boolean(r.published_data),
       hasUnpublishedChanges: Boolean(r.has_unpublished_changes),
       seo,
       score: check.score,
-      missingFields: check.missingFields,
+      missingFields: completeness.missingFields.length > 0 ? completeness.missingFields : check.missingFields,
+      intlComplete: completeness.complete,
+      countryCoverage: completeness.countryCoverage,
       updatedAt: r.updated_at,
       publishedAt: r.published_at,
     };
@@ -566,7 +582,7 @@ router.get('/entities', (_req, res) => {
   res.json({ pages, categories, products, blogs, images });
 });
 
-function saveEntitySeo(db, { entityType, id, seoPayload, imageAlt, userEmail, publishNow }) {
+function saveEntitySeo(db, { entityType, id, seoPayload, imageAlt, detailedDesc, userEmail, publishNow }) {
   const now = new Date().toISOString();
 
   if (entityType === 'page') {
@@ -574,6 +590,9 @@ function saveEntitySeo(db, { entityType, id, seoPayload, imageAlt, userEmail, pu
     if (!row) return { error: 'Page not found.', status: 404 };
     const prevSeo = JSON.parse(row.draft_seo || '{}');
     const nextSeo = { ...prevSeo, ...(seoPayload || {}) };
+    if (nextSeo.countryTargets && !seoPayload?.countryKeywords) {
+      nextSeo.countryKeywords = formatCountryKeywordsString(nextSeo.countryTargets);
+    }
     const nextStr = JSON.stringify(nextSeo);
     db.prepare(`
       UPDATE pages
@@ -630,6 +649,13 @@ function saveEntitySeo(db, { entityType, id, seoPayload, imageAlt, userEmail, pu
     if (!row) return { error: 'Product not found.', status: 404 };
     const dd = JSON.parse(row.draft_data || '{}');
     const nextSeo = { ...(dd.seo || {}), ...(seoPayload || {}) };
+    if (nextSeo.countryTargets && (!seoPayload?.countryKeywords || seoPayload?.countryTargets)) {
+      const mergedCt = { ...(dd.seo?.countryTargets || {}), ...(seoPayload?.countryTargets || {}) };
+      nextSeo.countryTargets = mergedCt;
+      if (!seoPayload?.countryKeywords) {
+        nextSeo.countryKeywords = formatCountryKeywordsString(mergedCt);
+      }
+    }
     const nextAlt = imageAlt !== undefined ? String(imageAlt) : (nextSeo.imageAlt !== undefined ? String(nextSeo.imageAlt) : (dd.imageAlt || ''));
     nextSeo.imageAlt = nextAlt;
 
@@ -642,7 +668,13 @@ function saveEntitySeo(db, { entityType, id, seoPayload, imageAlt, userEmail, pu
       }
     }
 
-    const nextData = { ...dd, slug: nextSlug, imageAlt: nextAlt, seo: nextSeo };
+    const nextData = {
+      ...dd,
+      slug: nextSlug,
+      imageAlt: nextAlt,
+      ...(detailedDesc !== undefined ? { detailedDesc: String(detailedDesc) } : {}),
+      seo: nextSeo,
+    };
     const nextStr = JSON.stringify(nextData);
     db.prepare(`
       UPDATE products
@@ -712,6 +744,7 @@ router.put('/entities/:entityType/:id', requireCsrf, (req, res) => {
     id,
     seoPayload: req.body?.seo || req.body,
     imageAlt: req.body?.imageAlt,
+    detailedDesc: req.body?.detailedDesc,
     userEmail: req.user.email,
     publishNow: false,
   });
@@ -736,6 +769,7 @@ router.post('/entities/:entityType/:id/publish', requireCsrf, (req, res) => {
     id,
     seoPayload: req.body?.seo || req.body,
     imageAlt: req.body?.imageAlt,
+    detailedDesc: req.body?.detailedDesc,
     userEmail: req.user.email,
     publishNow: true,
   });
@@ -894,6 +928,9 @@ router.get('/audit', async (_req, res) => {
     check(Boolean(seo.h1Heading), 'H1 heading present', 'Missing H1 heading', 'high');
     check(Boolean(seo.canonicalUrl), 'Canonical URL configured', 'Missing Canonical URL', 'medium');
     check(Boolean(seo.ogImage), 'Open Graph image configured', 'Missing Social Sharing / OG image', 'low');
+    const pageKwText = [seo.countryKeywords, seo.countryTargets && Object.values(seo.countryTargets).join(' '), seo.additionalKeywords].filter(Boolean).join(' ').toLowerCase();
+    const hasIntlCoverage = ['malaysia', 'thailand', 'vietnam', 'indonesia'].every((c) => pageKwText.includes(c));
+    check(hasIntlCoverage, 'Target country keywords configured (MY, TH, VN, ID)', 'Missing target country keywords (Malaysia, Thailand, Vietnam, Indonesia)', 'medium');
 
     let missingAlts = 0;
     for (const s of sections) {
@@ -963,10 +1000,25 @@ router.get('/audit', async (_req, res) => {
   }
 
   let productsMissingSeo = 0;
+  let productsCompletedSeo = 0;
+  let productsMissingAlt = 0;
+  const productsMissingList = [];
   for (const pr of products) {
     const d = JSON.parse(pr.draft_data);
     registerTitleDesc(`Product: ${d.name}`, '/products', d.seo?.seoTitle, d.seo?.metaDescription);
-    if (!d.seo?.seoTitle || !d.seo?.metaDescription) productsMissingSeo++;
+    const comp = checkProductSeoCompleteness(d, d.seo || {});
+    if (!String(d.imageAlt || d.seo?.imageAlt || '').trim()) productsMissingAlt++;
+    if (comp.complete) {
+      productsCompletedSeo++;
+    } else {
+      productsMissingSeo++;
+      productsMissingList.push({
+        id: pr.id,
+        name: d.name || pr.slug,
+        category: d.category || pr.category,
+        missingFields: comp.missingFields,
+      });
+    }
   }
   let blogsMissingSeo = 0;
   let blogsThinContent = 0;
@@ -1177,12 +1229,74 @@ router.get('/audit', async (_req, res) => {
       totalCategories: categories.length,
       categoriesMissingSeo,
       totalProducts: products.length,
+      productsCompletedSeo,
       productsMissingSeo,
       totalBlogs: blogs.length,
       blogsMissingSeo,
       blogsThinContent,
     },
+    internationalAudit: (() => {
+      const pagesMissingDetails = pageAudits
+        .filter((pa) => pa.issues.length > 0)
+        .map((pa) => ({ slug: pa.slug, title: pa.title, issues: pa.issues }));
+      const countryKeywordCoverage = computeCountryKeywordCoverage(db);
+      const sitemapXml = generateSitemapXml(db, 'published');
+      const sitemapUrlCount = (sitemapXml.match(/<loc>/g) || []).length;
+      const sitemapValid = /<urlset/i.test(sitemapXml) && sitemapUrlCount > 0;
+      const gscVerified = Boolean(googleCfg?.gscOwnershipVerified || googleCfg?.gscVerificationMethod === 'dns_txt' || googleCfg?.gscVerificationCode);
+      const bingVerified = Boolean(googleCfg?.bingOwnershipVerified || googleCfg?.bingVerificationCode);
+      return {
+        totalPublicPages: pages.length,
+        totalProductCategories: categories.length,
+        totalIndividualProducts: products.length,
+        productsCompletedSeo,
+        productsMissingSeo,
+        productsMissingList,
+        pagesWithMissingSeo: pagesMissingDetails.length,
+        pagesMissingDetails,
+        missingImageAltCount: imgMissingAlt + productsMissingAlt + pagePerformance.reduce((sum, pp) => sum + (pp.missingAlts || 0), 0),
+        duplicateMetaTitlesCount: duplicateTitles.length,
+        duplicateMetaDescriptionsCount: duplicateDescriptions.length,
+        countryKeywordCoverage,
+        targetCountries: TARGET_COUNTRIES,
+        sitemapStatus: {
+          status: sitemapValid && googleCfg?.sitemapSubmitted ? 'Completed' : (sitemapValid ? 'Pending' : 'Error'),
+          validXml: sitemapValid,
+          urlCount: sitemapUrlCount,
+          submitted: Boolean(googleCfg?.sitemapSubmitted),
+        },
+        robotsStatus: {
+          status: globalSeo.robotsTxt && /sitemap:/i.test(buildEffectiveRobotsTxt(globalSeo, configuredUrl)) ? 'Completed' : 'Missing',
+          hasSitemapDirective: /sitemap:/i.test(buildEffectiveRobotsTxt(globalSeo, configuredUrl)),
+        },
+        gscStatus: {
+          status: gscVerified ? 'Completed' : 'Missing',
+          verified: gscVerified,
+          method: googleCfg?.gscVerificationMethod || 'none',
+        },
+        bingStatus: {
+          status: bingVerified ? 'Completed' : 'Missing',
+          verified: bingVerified,
+          method: googleCfg?.bingVerificationMethod || 'none',
+        },
+      };
+    })(),
   });
+});
+
+router.post('/suggest-product', requireCsrf, (req, res) => {
+  const db = getDb();
+  const b = req.body || {};
+  const existingRow = b.id ? db.prepare('SELECT draft_data, category FROM products WHERE id = ? OR slug = ?').get(b.id, b.id) : null;
+  const existing = existingRow ? JSON.parse(existingRow.draft_data || '{}') : {};
+  const prod = { ...existing, ...b };
+  if (!String(prod.name || '').trim()) {
+    return res.status(400).json({ error: 'Product name is required to generate SEO suggestions.' });
+  }
+  const catRow = prod.category ? db.prepare('SELECT name FROM product_categories WHERE slug = ?').get(prod.category) : null;
+  const suggestions = buildProductSeoSuggestion(prod, catRow?.name || prod.category);
+  const comp = checkProductSeoCompleteness(prod, suggestions);
+  res.json({ success: true, suggestions, completeness: comp });
 });
 
 // 404 Error Monitoring

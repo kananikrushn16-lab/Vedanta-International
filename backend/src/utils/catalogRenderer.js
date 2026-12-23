@@ -2332,7 +2332,7 @@ export function buildProductDetailHtmlContent(product, category, relatedProducts
               ${product.origin ? `<span class="vi-pd-badge">Origin: ${escapeHtml(product.origin)}</span>` : ''}
             </div>
 
-            <h1 class="vi-pd-title">${escapeHtml(product.name)}</h1>
+            <h1 class="vi-pd-title">${escapeHtml(product.seo?.h1Heading || product.name)}</h1>
             <p class="vi-pd-desc">${escapeHtml(product.shortDesc || '')}</p>
             ${product.detailedDesc ? `<p class="vi-pd-desc" style="font-size: 14.5px;">${escapeHtml(product.detailedDesc)}</p>` : ''}
 
@@ -2515,8 +2515,12 @@ export function injectCatalogueSchemasAndMeta($, {
   $('meta[name="robots"]').remove();
   $('head').append(`<meta name="robots" content="${escapeHtml(robotsContent)}">`);
   $('link[rel="canonical"]').remove();
+  $('html').attr('lang', 'en');
+  $('link[rel="alternate"][hreflang]').remove();
   if (canonicalUrl) {
     $('head').append(`<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`);
+    $('head').append(`<link rel="alternate" hreflang="en" href="${escapeHtml(canonicalUrl)}">`);
+    $('head').append(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}">`);
   }
 
   $('meta[property^="og:"], meta[name^="twitter:"]').remove();

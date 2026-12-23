@@ -12,6 +12,7 @@ import {
   compareProductsInCategory,
   syncAlphabeticalProductOrders,
 } from '../utils/catalogRenderer.js';
+import { buildProductSeoSuggestion, formatCountryKeywordsString } from '../utils/internationalSeoHelper.js';
 
 const router = express.Router();
 router.use(requireAuth);
@@ -668,6 +669,34 @@ router.post('/', requireCsrf, (req, res) => {
   const now = new Date().toISOString();
   const publishNow = Boolean(body.publishNow);
 
+  const catRow = db.prepare('SELECT name FROM product_categories WHERE slug = ?').get(category);
+  const autoSug = buildProductSeoSuggestion(
+    {
+      id: slug,
+      slug,
+      name,
+      category,
+      subcategory: String(body.subcategory || '').trim(),
+      image: String(body.image || 'assets/images/03_PRODUCT_PAGE/product-spices.webp'),
+      imageAlt: String(body.imageAlt || ''),
+      shortDesc: String(body.shortDesc || ''),
+      origin: String(body.origin || 'India'),
+      varieties: String(body.varieties || ''),
+      purity: String(body.purity || ''),
+      moisture: String(body.moisture || ''),
+      admixture: String(body.admixture || ''),
+      packaging: String(body.packaging || ''),
+      moq: String(body.moq || ''),
+      incoterms: String(body.incoterms || 'FOB, CIF, CFR'),
+    },
+    catRow?.name || category
+  );
+  const { detailedDescSuggestion, ...autoSeoFields } = autoSug;
+  const mergedCountryTargets = body.seo?.countryTargets
+    ? { ...autoSeoFields.countryTargets, ...body.seo.countryTargets }
+    : autoSeoFields.countryTargets;
+  const resolvedCountryKeywords = body.seo?.countryKeywords || formatCountryKeywordsString(mergedCountryTargets);
+
   const productData = {
     id: slug,
     slug,
@@ -678,9 +707,9 @@ router.post('/', requireCsrf, (req, res) => {
     additionalImages: Array.isArray(body.additionalImages) ? body.additionalImages.filter(Boolean) : [],
     imageWidth: body.imageWidth || null,
     imageHeight: body.imageHeight || null,
-    imageAlt: String(body.imageAlt || `${name} — Vedanta International`),
+    imageAlt: String(body.imageAlt || body.seo?.imageAlt || autoSeoFields.imageAlt),
     shortDesc: String(body.shortDesc || ''),
-    detailedDesc: String(body.detailedDesc || ''),
+    detailedDesc: String(body.detailedDesc || detailedDescSuggestion || ''),
     origin: String(body.origin || 'India'),
     varieties: String(body.varieties || ''),
     purity: String(body.purity || ''),
@@ -695,16 +724,11 @@ router.post('/', requireCsrf, (req, res) => {
     isVisible: body.isVisible !== false,
     sortOrder: maxSort + 1,
     seo: {
-      seoTitle: body.seo?.seoTitle || `${name} Export Quality | Vedanta International`,
-      metaDescription: body.seo?.metaDescription || String(body.shortDesc || ''),
-      urlSlug: body.seo?.urlSlug || `products/${category}/${slug}`,
-      keywords: body.seo?.keywords || `${name}, Indian ${category} exporter`,
-      imageAlt: body.seo?.imageAlt || String(body.imageAlt || name),
-      canonicalUrl: body.seo?.canonicalUrl || `https://vedantainternational.com/products/${category}/${slug}`,
-      ogTitle: body.seo?.ogTitle || `${name} — Vedanta International`,
-      ogDescription: body.seo?.ogDescription || String(body.shortDesc || ''),
-      ogImage: body.seo?.ogImage || String(body.image || ''),
-      schemaEnabled: body.seo?.schemaEnabled !== false,
+      ...autoSeoFields,
+      ...(body.seo || {}),
+      countryTargets: mergedCountryTargets,
+      countryKeywords: resolvedCountryKeywords,
+      imageAlt: body.seo?.imageAlt || String(body.imageAlt || autoSeoFields.imageAlt),
     },
   };
 
@@ -752,7 +776,7 @@ router.post('/', requireCsrf, (req, res) => {
     ipAddress: getClientIp(req),
   });
 
-  res.status(201).json({ success: true, id: slug, product: productData });
+  res.status(201).json({ success: true, id: slug, product: productData, seoSuggestions: autoSug });
 });
 
 router.put('/reorder', requireCsrf, (_req, res) => {

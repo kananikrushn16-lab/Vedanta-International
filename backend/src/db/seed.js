@@ -7,6 +7,7 @@ import { config } from '../config.js';
 import { getDb, logActivity, recordVersion } from './database.js';
 import { inspectMediaFile } from '../utils/imageMeta.js';
 import { defaultSocialMediaConfig, ensureSocialMediaDefaults } from '../utils/socialConfig.js';
+import { INTERNATIONAL_MARKETS_DEFAULT } from '../utils/internationalSeoHelper.js';
 
 function getMimeType(ext) {
   const map = {
@@ -383,23 +384,7 @@ export function ensureAdvancedSeoSeeds(db) {
     VALUES (?, ?, ?, 0, ?, ?)
   `);
 
-  const intlDefault = {
-    defaultHreflang: 'x-default',
-    hreflangEnabled: true,
-    geographicFocus: 'Global Bulk Importers & Agro-Commodity Distributors',
-    markets: [
-      { countryCode: 'US', countryName: 'United States', languageCode: 'en', hreflang: 'en-us', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Indian Spices, Basmati Rice & Pulses Exporter to USA | Vedanta International', metaDescription: 'FDA-compliant Indian spices, 1121 Basmati rice, and bulk pulses exported from India to US importers and distributors.', keywords: 'Indian spices exporter USA, Basmati rice importer USA, bulk pulses supplier USA' },
-      { countryCode: 'GB', countryName: 'United Kingdom', languageCode: 'en', hreflang: 'en-gb', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Indian Spices & Basmati Rice Wholesale Exporter UK | Vedanta International', metaDescription: 'Export-grade Indian whole spices, ground turmeric, and long-grain Basmati rice supplied to UK wholesalers.', keywords: 'Indian spices supplier UK, 1121 Basmati rice exporter UK, wholesale Indian lentils UK' },
-      { countryCode: 'AE', countryName: 'United Arab Emirates', languageCode: 'en', hreflang: 'en-ae', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Indian Spices, Rice & Pulses Exporter to UAE & GCC | Vedanta International', metaDescription: 'Direct container shipments from Mundra and JNPT to Jebel Ali for Basmati rice, cumin seeds, turmeric, and pulses.', keywords: 'Indian rice exporter Dubai, cumin seeds supplier UAE, pulses exporter Jebel Ali' },
-      { countryCode: 'AU', countryName: 'Australia', languageCode: 'en', hreflang: 'en-au', enabled: true, landingPageSlug: 'products', canonicalUrl: 'https://vedantainternational.com/product.html', metaTitle: 'Bulk Indian Spices & Basmati Rice Exporter Australia | Vedanta International', metaDescription: 'Sortex-cleaned Indian spices, Basmati rice, and legumes packed for Australian food importers.', keywords: 'Indian spices exporter Australia, Basmati rice wholesale Australia' },
-      { countryCode: 'CA', countryName: 'Canada', languageCode: 'en', hreflang: 'en-ca', enabled: true, landingPageSlug: 'products', canonicalUrl: 'https://vedantainternational.com/product.html', metaTitle: 'Indian Agro Commodities & Spices Exporter Canada | Vedanta International', metaDescription: 'Trusted Indian supplier of whole spices, spice powders, chickpeas, and Basmati rice to Canadian buyers.', keywords: 'Indian spice exporter Canada, bulk Basmati rice Canada' },
-      { countryCode: 'DE', countryName: 'Germany', languageCode: 'de', hreflang: 'de-de', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Indische Gewürze & Basmati-Reis Exporteur Deutschland | Vedanta International', metaDescription: 'EU-MRL-geprüfte indische Gewürze, Kurkuma, Kreuzkümmel und Basmati-Reis direkt aus Indien.', keywords: 'Indische Gewürze Großhandel Deutschland, Basmati Reis Exporteur Indien' },
-      { countryCode: 'FR', countryName: 'France', languageCode: 'fr', hreflang: 'fr-fr', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Exportateur Épices Indiennes & Riz Basmati France | Vedanta International', metaDescription: 'Fournisseur indien d’épices entières, riz Basmati 1121 et légumineuses pour importateurs européens.', keywords: 'importateur épices indiennes France, riz basmati Inde grossiste' },
-      { countryCode: 'NL', countryName: 'Netherlands', languageCode: 'nl', hreflang: 'nl-nl', enabled: true, landingPageSlug: 'home', canonicalUrl: 'https://vedantainternational.com/index.html', metaTitle: 'Indian Spices & Rice Bulk Exporter Netherlands | Vedanta International', metaDescription: 'Rotterdam-bound FCL shipments of EU-compliant Indian cumin, turmeric, black pepper, and Basmati rice.', keywords: 'Indian spices importer Netherlands, bulk turmeric Rotterdam' },
-      { countryCode: 'SA', countryName: 'Saudi Arabia', languageCode: 'ar', hreflang: 'ar-sa', enabled: true, landingPageSlug: 'products', canonicalUrl: 'https://vedantainternational.com/product.html', metaTitle: 'مصدّر الأرز البسمتي والتوابل الهندية إلى السعودية | Vedanta International', metaDescription: 'توريد الأرز البسمتي 1121 والتوابل والبقوليات الهندية عالية الجودة للمستوردين في المملكة العربية السعودية.', keywords: 'مورد أرز بسمتي الهند السعودية, توابل هندية بالجملة' },
-      { countryCode: 'SG', countryName: 'Singapore', languageCode: 'en', hreflang: 'en-sg', enabled: true, landingPageSlug: 'products', canonicalUrl: 'https://vedantainternational.com/product.html', metaTitle: 'Indian Spices, Pulses & Rice Exporter Singapore | Vedanta International', metaDescription: 'Consistent Sortex-cleaned spices, fennel, cumin, and Basmati rice exported from India to Singapore hubs.', keywords: 'Indian spice supplier Singapore, non basmati rice exporter India Singapore' },
-    ],
-  };
+  const intlDefault = INTERNATIONAL_MARKETS_DEFAULT;
 
   const localDefault = {
     businessName: 'Vedanta International',

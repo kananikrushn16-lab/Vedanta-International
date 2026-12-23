@@ -202,7 +202,7 @@ export function GlobalSeoPage() {
   const [selectedPageSlug, setSelectedPageSlug] = useState<string>('home');
   const [pageSeoDraft, setPageSeoDraft] = useState<any>(null);
   const [prodFilter, setProdFilter] = useState('');
-  const [selectedProdTarget, setSelectedProdTarget] = useState<{ id: string; name: string; category: string; imageAlt: string; seo: any } | null>(null);
+  const [selectedProdTarget, setSelectedProdTarget] = useState<{ id: string; name: string; category: string; origin?: string; shortDesc?: string; detailedDesc?: string; imageAlt: string; missingFields?: string[]; intlComplete?: boolean; seo: any } | null>(null);
   const [selectedCatTarget, setSelectedCatTarget] = useState<{ id: string; name: string; slug: string; imageAlt: string; seo: any } | null>(null);
   const [selectedBlogTarget, setSelectedBlogTarget] = useState<{ id: string; title: string; category: string; imageAlt: string; seo: any } | null>(null);
   const [savingEntity, setSavingEntity] = useState(false);
@@ -559,7 +559,8 @@ export function GlobalSeoPage() {
     id: string,
     seo: any,
     imageAlt?: string,
-    publishNow = false
+    publishNow = false,
+    detailedDesc?: string
   ) => {
     setSavingEntity(true);
     setErrorMsg('');
@@ -569,7 +570,7 @@ export function GlobalSeoPage() {
         : `/api/seo/entities/${entityType}/${encodeURIComponent(id)}`;
       await apiRequest(endpoint, {
         method: publishNow ? 'POST' : 'PUT',
-        json: { seo, ...(imageAlt !== undefined ? { imageAlt } : {}) },
+        json: { seo, ...(imageAlt !== undefined ? { imageAlt } : {}), ...(detailedDesc !== undefined ? { detailedDesc } : {}) },
       });
       await Promise.all([loadEntities(), runAudit()]);
       showToast(
@@ -1136,14 +1137,27 @@ export function GlobalSeoPage() {
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setSelectedProdTarget({ id: p.id, name: p.name, category: p.category, imageAlt: p.imageAlt || '', seo: JSON.parse(JSON.stringify(p.seo || {})) })}
+                      onClick={() => setSelectedProdTarget({
+                        id: p.id,
+                        name: p.name,
+                        category: p.category,
+                        origin: p.origin,
+                        shortDesc: p.shortDesc,
+                        detailedDesc: p.detailedDesc || '',
+                        imageAlt: p.imageAlt || '',
+                        missingFields: p.missingFields || [],
+                        intlComplete: Boolean(p.intlComplete),
+                        seo: JSON.parse(JSON.stringify(p.seo || {})),
+                      })}
                       className={`w-full text-left rounded-xl px-3 py-2 flex items-center justify-between ${active ? 'bg-[#0B3765] text-white' : 'hover:bg-slate-50 text-slate-800'}`}
                     >
                       <div className="truncate pr-2">
                         <div className="font-semibold truncate">{p.name}</div>
                         <div className={`text-[10px] ${active ? 'text-sky-200' : 'text-slate-400'}`}>{p.category}</div>
                       </div>
-                      <span className="text-[10px] font-bold">{p.score}%</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${p.intlComplete ? (active ? 'bg-emerald-500 text-white' : 'bg-emerald-100 text-emerald-800') : (active ? 'bg-amber-400 text-slate-900' : 'bg-amber-100 text-amber-800')}`}>
+                        {p.intlComplete ? '100%' : `${p.missingFields?.length || 0} missing`}
+                      </span>
                     </button>
                   );
                 })}
@@ -1163,7 +1177,7 @@ export function GlobalSeoPage() {
                       <button
                         type="button"
                         disabled={savingEntity}
-                        onClick={() => saveSyncedEntitySeo('product', selectedProdTarget.id, selectedProdTarget.seo, selectedProdTarget.imageAlt, false)}
+                        onClick={() => saveSyncedEntitySeo('product', selectedProdTarget.id, selectedProdTarget.seo, selectedProdTarget.imageAlt, false, selectedProdTarget.detailedDesc)}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800"
                       >
                         <Save className="h-3.5 w-3.5" /> Save SEO Draft
@@ -1171,7 +1185,7 @@ export function GlobalSeoPage() {
                       <button
                         type="button"
                         disabled={savingEntity}
-                        onClick={() => saveSyncedEntitySeo('product', selectedProdTarget.id, selectedProdTarget.seo, selectedProdTarget.imageAlt, true)}
+                        onClick={() => saveSyncedEntitySeo('product', selectedProdTarget.id, selectedProdTarget.seo, selectedProdTarget.imageAlt, true, selectedProdTarget.detailedDesc)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
                       >
                         <Globe className="h-3.5 w-3.5" /> Save &amp; Publish Live
@@ -1183,7 +1197,15 @@ export function GlobalSeoPage() {
                     seo={selectedProdTarget.seo}
                     imageAlt={selectedProdTarget.imageAlt}
                     onImageAltChange={(alt) => setSelectedProdTarget({ ...selectedProdTarget, imageAlt: alt, seo: { ...selectedProdTarget.seo, imageAlt: alt } })}
-                    contextData={{ id: selectedProdTarget.id, name: selectedProdTarget.name, category: selectedProdTarget.category }}
+                    productDescription={selectedProdTarget.detailedDesc}
+                    onProductDescriptionChange={(desc) => setSelectedProdTarget({ ...selectedProdTarget, detailedDesc: desc })}
+                    contextData={{
+                      id: selectedProdTarget.id,
+                      name: selectedProdTarget.name,
+                      category: selectedProdTarget.category,
+                      origin: selectedProdTarget.origin,
+                      shortDesc: selectedProdTarget.shortDesc,
+                    }}
                     onChange={(u) => setSelectedProdTarget({ ...selectedProdTarget, seo: u })}
                   />
                 </div>
@@ -1500,16 +1522,38 @@ export function GlobalSeoPage() {
           {/* 10. INTERNATIONAL & BUSINESS SEO -> INTERNATIONAL SEO */}
           {activeSub === 'international-seo' && (
             <div className="space-y-4">
+              <div className="rounded-2xl border border-sky-200 bg-[#F4FAFF] p-4 text-xs text-slate-700 space-y-1.5">
+                <div className="font-bold text-[#0B3765]">Primary Target Markets: Malaysia, Thailand, Vietnam, Indonesia &amp; Global Buyers</div>
+                <p>
+                  All public pages remain in English (<code className="font-mono">lang=&quot;en&quot;</code>) without creating duplicate country pages.
+                  Hreflang tags emit clean self-referencing <code className="font-mono">en</code> and <code className="font-mono">x-default</code> links automatically unless genuine translated/regional alternate URLs are configured.
+                </p>
+              </div>
+              {audit?.internationalAudit?.countryKeywordCoverage && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                  {Object.values(audit.internationalAudit.countryKeywordCoverage).map((cov: any) => (
+                    <div key={cov.countryCode} className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-[#123D64]">{cov.countryName} ({cov.countryCode})</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${cov.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' : cov.status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'}`}>
+                          {cov.status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">Pages: {cov.pagesCovered}/{cov.totalPages} · Products: {cov.productsCovered}/{cov.totalProducts}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5">
                 <div className="space-y-1">
-                  <h2 className="text-sm font-bold text-[#123D64]">Country-Based SEO, Hreflang &amp; Global Markets</h2>
+                  <h2 className="text-sm font-bold text-[#123D64]">International Target Markets &amp; Hreflang Settings</h2>
                   <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 pt-1">
                     <input
                       type="checkbox"
                       checked={internationalSeo.hreflangEnabled !== false}
                       onChange={(e) => { setInternationalSeo({ ...internationalSeo, hreflangEnabled: e.target.checked }); setHasUnsavedLocal(true); }}
                     />
-                    Inject &lt;link rel=&quot;alternate&quot; hreflang=&quot;...&quot;&gt; tags automatically
+                    Emit clean self-referencing <code className="font-mono">hreflang=&quot;en&quot;</code> &amp; <code className="font-mono">x-default</code> tags
                   </label>
                 </div>
                 <button
@@ -2371,15 +2415,97 @@ export function GlobalSeoPage() {
 
           {/* 24. SEO REPORTS -> SEO AUDIT */}
           {activeSub === 'seo-audit' && audit && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4 text-xs">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-[#123D64]">Complete Site SEO Audit</h2>
-                  <p className="text-slate-500">Last audited: {new Date(audit.auditedAt).toLocaleString()}</p>
+            <div className="space-y-5 text-xs">
+              {audit.internationalAudit && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-base font-bold text-[#123D64]">International SEO Audit Dashboard</h2>
+                      <p className="text-slate-500">Real verification of public pages, product categories, individual products, target country keywords, sitemap, robots.txt &amp; webmaster integrations.</p>
+                    </div>
+                    <button type="button" onClick={runAudit} className="rounded-xl bg-[#078BC7] px-3.5 py-2 font-semibold text-white">Re-run Audit</button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+                    {[
+                      { label: 'Total Public Pages', value: audit.internationalAudit.totalPublicPages, status: audit.internationalAudit.pagesWithMissingSeo === 0 ? 'Completed' : 'Pending' },
+                      { label: 'Product Categories', value: audit.internationalAudit.totalProductCategories, status: (audit.catalogSeo?.categoriesMissingSeo ?? 0) === 0 ? 'Completed' : 'Pending' },
+                      { label: 'Individual Products', value: audit.internationalAudit.totalIndividualProducts, status: audit.internationalAudit.productsMissingSeo === 0 ? 'Completed' : 'Pending' },
+                      { label: 'Products Completed SEO', value: `${audit.internationalAudit.productsCompletedSeo} / ${audit.internationalAudit.totalIndividualProducts}`, status: audit.internationalAudit.productsCompletedSeo === audit.internationalAudit.totalIndividualProducts ? 'Completed' : 'Pending' },
+                      { label: 'Products Missing SEO', value: audit.internationalAudit.productsMissingSeo, status: audit.internationalAudit.productsMissingSeo === 0 ? 'Completed' : 'Missing' },
+                      { label: 'Pages Missing SEO', value: audit.internationalAudit.pagesWithMissingSeo, status: audit.internationalAudit.pagesWithMissingSeo === 0 ? 'Completed' : 'Missing' },
+                      { label: 'Missing Image ALT Text', value: audit.internationalAudit.missingImageAltCount, status: audit.internationalAudit.missingImageAltCount === 0 ? 'Completed' : 'Missing' },
+                      { label: 'Duplicate Meta Titles', value: audit.internationalAudit.duplicateMetaTitlesCount, status: audit.internationalAudit.duplicateMetaTitlesCount === 0 ? 'Completed' : 'Error' },
+                      { label: 'Duplicate Descriptions', value: audit.internationalAudit.duplicateMetaDescriptionsCount, status: audit.internationalAudit.duplicateMetaDescriptionsCount === 0 ? 'Completed' : 'Error' },
+                      { label: 'XML Sitemap Status', value: `${audit.internationalAudit.sitemapStatus?.urlCount || 0} URLs`, status: audit.internationalAudit.sitemapStatus?.status || 'Pending' },
+                      { label: 'Robots.txt Status', value: audit.internationalAudit.robotsStatus?.hasSitemapDirective ? 'Sitemap Linked' : 'Check Robots', status: audit.internationalAudit.robotsStatus?.status || 'Missing' },
+                      { label: 'Google Search Console', value: audit.internationalAudit.gscStatus?.method === 'dns_txt' ? 'DNS TXT Verified' : (audit.internationalAudit.gscStatus?.verified ? 'Verified' : 'Not Verified'), status: audit.internationalAudit.gscStatus?.status || 'Missing' },
+                      { label: 'Bing Webmaster Tools', value: audit.internationalAudit.bingStatus?.method === 'gsc_import' ? 'GSC Import Verified' : (audit.internationalAudit.bingStatus?.verified ? 'Verified' : 'Not Verified'), status: audit.internationalAudit.bingStatus?.status || 'Missing' },
+                    ].map((card) => (
+                      <div key={card.label} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-1.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold text-slate-600">{card.label}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            card.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
+                            card.status === 'Error' ? 'bg-red-100 text-red-800' :
+                            card.status === 'Missing' ? 'bg-rose-100 text-rose-800' :
+                            'bg-amber-100 text-amber-800'
+                          }`}>
+                            {card.status}
+                          </span>
+                        </div>
+                        <div className="text-base font-bold text-[#123D64]">{card.value}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-bold text-[#123D64] mb-2">Country-Wise Keyword Coverage (Target Markets)</h3>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {Object.values(audit.internationalAudit.countryKeywordCoverage || {}).map((cov: any) => (
+                        <div key={cov.countryCode} className="rounded-xl border border-slate-200 p-3 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900">{cov.countryName}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              cov.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
+                              cov.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              {cov.status}
+                            </span>
+                          </div>
+                          <div>Public Pages: <strong>{cov.pagesCovered}/{cov.totalPages}</strong></div>
+                          <div>Individual Products: <strong>{cov.productsCovered}/{cov.totalProducts}</strong></div>
+                          <div>Target Config: <strong>{cov.marketConfigured ? 'Active' : 'Missing'}</strong></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {Array.isArray(audit.internationalAudit.productsMissingList) && audit.internationalAudit.productsMissingList.length > 0 && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-1.5">
+                      <div className="font-bold text-amber-900">Products with Missing / Incomplete SEO ({audit.internationalAudit.productsMissingList.length})</div>
+                      <div className="max-h-40 overflow-y-auto space-y-1">
+                        {audit.internationalAudit.productsMissingList.map((pm: any) => (
+                          <div key={pm.id} className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-semibold text-slate-800">{pm.name} ({pm.category})</span>
+                            <span className="text-amber-800">{pm.missingFields.join(', ')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <button type="button" onClick={runAudit} className="rounded-xl bg-[#078BC7] px-3.5 py-2 font-semibold text-white">Re-run Audit</button>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              )}
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-[#123D64]">Page-by-Page Technical &amp; On-Page Audit</h2>
+                    <p className="text-slate-500">Last audited: {new Date(audit.auditedAt).toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
                 {audit.pageAudits.map((pa: any) => (
                   <div key={pa.slug} className="rounded-xl border border-slate-200 p-4 space-y-2">
                     <div className="font-bold text-slate-900">{pa.title} (/{pa.fileName})</div>
@@ -2391,6 +2517,7 @@ export function GlobalSeoPage() {
                     ))}
                   </div>
                 ))}
+                </div>
               </div>
             </div>
           )}

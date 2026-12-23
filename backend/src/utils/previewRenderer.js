@@ -543,9 +543,14 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   const robotsVal = `${seo.robotsIndex || 'index'}, ${seo.robotsFollow || 'follow'}`;
   $('head').append(`<meta name="robots" content="${robotsVal}">`);
 
+  $('html').attr('lang', 'en');
   // Keywords, Open Graph & Twitter Card tags
   $('meta[name="keywords"]').remove();
-  const kwCombined = [seo.focusKeyword, seo.additionalKeywords].filter(Boolean).join(', ');
+  const countryKws = [
+    seo.countryKeywords,
+    ...(seo.countryTargets ? Object.values(seo.countryTargets) : []),
+  ].filter(Boolean).join(', ');
+  const kwCombined = [seo.focusKeyword, seo.additionalKeywords, countryKws].filter(Boolean).join(', ');
   if (kwCombined) {
     $('head').append(`<meta name="keywords" content="${kwCombined.replace(/"/g, '&quot;')}">`);
   }
@@ -555,6 +560,7 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     : '';
   $('meta[property^="og:"]').remove();
   const ogTags = [
+    ['og:locale', 'en_US'],
     ['og:site_name', siteSettings.websiteName || 'Vedanta International'],
     ['og:title', seo.ogTitle || seo.seoTitle || pageRow.title],
     ['og:description', seo.ogDescription || seo.metaDescription || ''],
@@ -580,20 +586,24 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     $('head').append(`<meta name="twitter:image" content="${ogImgFull.replace(/"/g, '&quot;')}">`);
   }
 
-  // International SEO Hreflang tags
+  // International SEO Hreflang tags: emit self-referencing en + x-default; only emit regional alternates if genuinely separate localized URLs exist
   $('link[rel="alternate"][hreflang]').remove();
-  if (intlSeo?.hreflangEnabled !== false && Array.isArray(intlSeo?.markets)) {
-    const enabledMarkets = intlSeo.markets.filter((m) => m.enabled !== false && m.hreflang);
-    const seenHreflangs = new Set();
-    for (const m of enabledMarkets) {
-      if (seenHreflangs.has(m.hreflang)) continue;
-      seenHreflangs.add(m.hreflang);
-      const targetHref = m.canonicalUrl || defaultCanonical;
-      $('head').append(`<link rel="alternate" hreflang="${m.hreflang}" href="${targetHref}">`);
+  const primaryCanonicalHref = seo.canonicalUrl || defaultCanonical;
+  if (intlSeo?.hreflangEnabled !== false) {
+    const normHref = (u) => String(u || '').trim().replace(/\/$/, '').toLowerCase();
+    $('head').append(`<link rel="alternate" hreflang="en" href="${primaryCanonicalHref}">`);
+    if (Array.isArray(intlSeo?.markets)) {
+      const seenHreflangs = new Set(['en', 'x-default']);
+      for (const m of intlSeo.markets.filter((mkt) => mkt.enabled !== false && mkt.hreflang)) {
+        const hl = String(m.hreflang).trim().toLowerCase();
+        const targetHref = m.canonicalUrl || primaryCanonicalHref;
+        if (!seenHreflangs.has(hl) && normHref(targetHref) !== normHref(primaryCanonicalHref)) {
+          seenHreflangs.add(hl);
+          $('head').append(`<link rel="alternate" hreflang="${hl}" href="${targetHref}">`);
+        }
+      }
     }
-    if (intlSeo.defaultHreflang) {
-      $('head').append(`<link rel="alternate" hreflang="${intlSeo.defaultHreflang}" href="${seo.canonicalUrl || defaultCanonical}">`);
-    }
+    $('head').append(`<link rel="alternate" hreflang="${intlSeo?.defaultHreflang || 'x-default'}" href="${primaryCanonicalHref}">`);
   }
 
   // Google Search Console, Bing Webmaster Tools, GA4, and GTM Integrations (only injected if configured)
@@ -1974,7 +1984,8 @@ export function renderProductCatalogueDetailPage(db, { categorySlug, productSlug
       ? seo.canonicalUrl
       : `${baseUrl}/products/${category.slug}/${prodSlug}`;
 
-  const prodKeywords = [seo.focusKeyword, seo.keywords, seo.additionalKeywords, seo.countryKeywords].filter(Boolean).join(', ') || `${product.name}, ${category.name} exporter India`;
+  const prodCountryKws = [seo.countryKeywords, ...(seo.countryTargets ? Object.values(seo.countryTargets) : [])].filter(Boolean).join(', ');
+  const prodKeywords = [seo.focusKeyword, seo.keywords, seo.additionalKeywords, prodCountryKws].filter(Boolean).join(', ') || `${product.name}, ${category.name} exporter India`;
   injectCatalogueSchemasAndMeta($, {
     pageTitle: seo.seoTitle || `${product.name} | ${category.name} Exporter — Vedanta International`,
     metaDescription: seo.metaDescription || product.shortDesc,

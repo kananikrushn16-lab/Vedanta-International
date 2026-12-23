@@ -181,6 +181,8 @@ export interface PageSeo {
   urlSlug: string;
   focusKeyword: string;
   additionalKeywords: string;
+  countryKeywords?: string;
+  countryTargets?: Record<string, string>;
   canonicalUrl: string;
   robotsIndex: 'index' | 'noindex';
   robotsFollow: 'follow' | 'nofollow';
@@ -254,6 +256,10 @@ export interface ProductData {
     keywords: string;
     imageTitle?: string;
     countryKeywords?: string;
+    countryTargets?: Record<string, string>;
+    h1Heading?: string;
+    focusKeyword?: string;
+    additionalKeywords?: string;
     imageAlt: string;
     canonicalUrl: string;
     ogTitle: string;
@@ -361,6 +367,8 @@ export interface BlogData {
     urlSlug: string;
     focusKeyword: string;
     additionalKeywords: string;
+  countryKeywords?: string;
+  countryTargets?: Record<string, string>;
     imageAlt: string;
     canonicalUrl: string;
     ogTitle: string;

@@ -9,19 +9,44 @@ interface SeoPanelProps {
   onChange: (updatedSeo: any) => void;
   imageAlt?: string;
   onImageAltChange?: (alt: string) => void;
+  productDescription?: string;
+  onProductDescriptionChange?: (desc: string) => void;
   defaultUrlBase?: string;
   contextData?: {
     id?: string;
     name?: string;
     title?: string;
     category?: string;
+    origin?: string;
+    shortDesc?: string;
+    packaging?: string;
+    varieties?: string;
+    purity?: string;
     content?: string;
   };
 }
 
-export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defaultUrlBase = 'https://vedantainternational.com/', contextData }: SeoPanelProps) {
+const TARGET_COUNTRY_INPUTS = [
+  { key: 'malaysia', label: 'Malaysia Keywords', placeholder: 'e.g. Indian Cardamom Exporter to Malaysia, Bulk Indian Spices Supplier Malaysia' },
+  { key: 'thailand', label: 'Thailand Keywords', placeholder: 'e.g. Black Pepper Supplier to Thailand, Indian Agricultural Products Supplier Thailand' },
+  { key: 'vietnam', label: 'Vietnam Keywords', placeholder: 'e.g. Indian Spices Exporter to Vietnam, Indian Rice Exporter Vietnam' },
+  { key: 'indonesia', label: 'Indonesia Keywords', placeholder: 'e.g. Turmeric Powder Supplier to Indonesia, Indian Food Products Import from India Indonesia' },
+];
+
+export function SeoPanel({
+  mode,
+  seo,
+  onChange,
+  imageAlt,
+  onImageAltChange,
+  productDescription,
+  onProductDescriptionChange,
+  defaultUrlBase = 'https://vedantainternational.com/',
+  contextData,
+}: SeoPanelProps) {
   const [mediaField, setMediaField] = useState<'ogImage' | 'twitterImage' | null>(null);
   const [blogAnalysis, setBlogAnalysis] = useState<any>(null);
+  const [suggesting, setSuggesting] = useState(false);
 
   useEffect(() => {
     if (mode !== 'blog' || !contextData?.content) return;
@@ -71,7 +96,75 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
       ok: Boolean(seo.ogImage),
       text: seo.ogImage ? 'Open Graph social preview image is configured.' : 'Add an Open Graph image for clean WhatsApp/LinkedIn/X previews.',
     },
+    ...(mode === 'product' || mode === 'page'
+      ? [
+          {
+            ok: ['malaysia', 'thailand', 'vietnam', 'indonesia'].every((c) => {
+              const txt = [seo.countryTargets?.[c], seo.countryKeywords].filter(Boolean).join(' ').toLowerCase();
+              return txt.includes(c);
+            }),
+            text: ['malaysia', 'thailand', 'vietnam', 'indonesia'].every((c) => {
+              const txt = [seo.countryTargets?.[c], seo.countryKeywords].filter(Boolean).join(' ').toLowerCase();
+              return txt.includes(c);
+            })
+              ? 'Country-specific keywords set for Malaysia, Thailand, Vietnam & Indonesia.'
+              : 'Configure country keywords for Malaysia, Thailand, Vietnam & Indonesia.',
+          },
+        ]
+      : []),
+    ...(mode === 'product'
+      ? [
+          {
+            ok: Boolean(seo.h1Heading),
+            text: seo.h1Heading ? 'Product H1 heading is configured.' : 'Set a Product H1 Heading.',
+          },
+          {
+            ok: Boolean(imageAlt ?? seo.imageAlt),
+            text: (imageAlt ?? seo.imageAlt) ? 'Product image ALT text is set.' : 'Add descriptive Product Image ALT text.',
+          },
+        ]
+      : []),
   ];
+
+  const handleSuggestProductSeo = async () => {
+    if (!contextData?.name?.trim()) return;
+    setSuggesting(true);
+    try {
+      const res = await apiRequest<{ suggestions: any }>('/api/seo/suggest-product', {
+        method: 'POST',
+        json: {
+          id: contextData.id,
+          name: contextData.name,
+          category: contextData.category || 'spices',
+          origin: contextData.origin || 'India',
+          shortDesc: contextData.shortDesc || '',
+          packaging: contextData.packaging || '',
+          varieties: contextData.varieties || '',
+          purity: contextData.purity || '',
+        },
+      });
+      const sug = res.suggestions || {};
+      const { detailedDescSuggestion, ...seoSug } = sug;
+      onChange({
+        ...seo,
+        ...seoSug,
+      });
+      if (onImageAltChange && seoSug.imageAlt) onImageAltChange(seoSug.imageAlt);
+      if (onProductDescriptionChange && detailedDescSuggestion && !String(productDescription || '').trim()) {
+        onProductDescriptionChange(detailedDescSuggestion);
+      }
+    } catch {
+      // ignore suggestion failure silently
+    } finally {
+      setSuggesting(false);
+    }
+  };
+
+  const updateCountryTarget = (countryKey: string, val: string) => {
+    const nextTargets = { ...(seo.countryTargets || {}), [countryKey]: val };
+    const combined = TARGET_COUNTRY_INPUTS.map((c) => String(nextTargets[c.key] || '').trim()).filter(Boolean).join(', ');
+    onChange({ ...seo, countryTargets: nextTargets, countryKeywords: combined });
+  };
 
   const previewUrl = `${defaultUrlBase}${(seo.urlSlug || '').replace(/^\//, '')}`;
 
@@ -100,9 +193,21 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
       {/* Core Metadata */}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Globe className="h-4 w-4 text-sky-600" />
-            Search Metadata &amp; Indexing
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-slate-900">
+            <span className="inline-flex items-center gap-2">
+              <Globe className="h-4 w-4 text-sky-600" />
+              Search Metadata &amp; Indexing
+            </span>
+            {mode === 'product' && contextData?.name && (
+              <button
+                type="button"
+                disabled={suggesting}
+                onClick={handleSuggestProductSeo}
+                className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100"
+              >
+                <Sparkles className="h-3 w-3" /> {suggesting ? 'Generating...' : 'Suggest International SEO'}
+              </button>
+            )}
           </div>
 
           <div>
@@ -176,9 +281,19 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
 
           {mode === 'product' ? (
             <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Product H1 Heading</label>
+                <input
+                  type="text"
+                  value={seo.h1Heading ?? contextData?.name ?? ''}
+                  onChange={(e) => update('h1Heading', e.target.value)}
+                  placeholder="Product-specific H1 heading rendered on live product page"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                />
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Focus Keyword</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Primary Keyword</label>
                   <input
                     type="text"
                     value={seo.focusKeyword ?? seo.keywords ?? ''}
@@ -187,7 +302,7 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Additional Keywords</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Secondary Keywords</label>
                   <input
                     type="text"
                     value={seo.additionalKeywords ?? ''}
@@ -197,6 +312,18 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
                   />
                 </div>
               </div>
+              {onProductDescriptionChange && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Product Description (SEO Detail Page Copy)</label>
+                  <textarea
+                    rows={3}
+                    value={productDescription ?? ''}
+                    onChange={(e) => onProductDescriptionChange(e.target.value)}
+                    placeholder="Factual export product description with specifications and origin details"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Image ALT Text</label>
@@ -223,19 +350,47 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Country-Based Product Keywords (USA, UAE, UK, EU, etc.)</label>
-                <input
-                  type="text"
-                  value={seo.countryKeywords || ''}
-                  onChange={(e) => update('countryKeywords', e.target.value)}
-                  placeholder="e.g. cumin seeds exporter USA, jeera supplier UAE, wholesale cumin Germany"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-sky-500 focus:outline-none"
-                />
+              <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3 space-y-2">
+                <div className="text-xs font-bold text-[#0B3765]">Country-Specific Keywords (Malaysia, Thailand, Vietnam, Indonesia)</div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {TARGET_COUNTRY_INPUTS.map((c) => (
+                    <div key={c.key}>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">{c.label}</label>
+                      <input
+                        type="text"
+                        value={seo.countryTargets?.[c.key] || ''}
+                        onChange={(e) => updateCountryTarget(c.key, e.target.value)}
+                        placeholder={c.placeholder}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">Combined Country Keywords Meta Tag</label>
+                  <input
+                    type="text"
+                    value={seo.countryKeywords || ''}
+                    onChange={(e) => update('countryKeywords', e.target.value)}
+                    placeholder="Auto-synced from target country fields above"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
           ) : (
             <div className="space-y-3">
+              {mode === 'page' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Page H1 Heading</label>
+                  <input
+                    type="text"
+                    value={seo.h1Heading ?? ''}
+                    onChange={(e) => update('h1Heading', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Focus Keyword</label>
@@ -247,7 +402,7 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Additional Keywords</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Secondary Keywords</label>
                   <input
                     type="text"
                     value={seo.additionalKeywords ?? ''}
@@ -256,6 +411,25 @@ export function SeoPanel({ mode, seo, onChange, imageAlt, onImageAltChange, defa
                   />
                 </div>
               </div>
+              {mode === 'page' && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3 space-y-2">
+                  <div className="text-xs font-bold text-[#0B3765]">Target Market Keywords (Malaysia, Thailand, Vietnam, Indonesia)</div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {TARGET_COUNTRY_INPUTS.map((c) => (
+                      <div key={c.key}>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-0.5">{c.label}</label>
+                        <input
+                          type="text"
+                          value={seo.countryTargets?.[c.key] || ''}
+                          onChange={(e) => updateCountryTarget(c.key, e.target.value)}
+                          placeholder={c.placeholder}
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-sky-500 focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {(mode === 'category' || mode === 'blog') && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Featured Image ALT Text</label>

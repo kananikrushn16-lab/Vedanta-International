@@ -41,6 +41,11 @@ function blankProduct(defaultCategory = 'spices'): ProductData {
       seoTitle: '',
       metaDescription: '',
       urlSlug: '',
+      h1Heading: '',
+      focusKeyword: '',
+      additionalKeywords: '',
+      countryKeywords: '',
+      countryTargets: { malaysia: '', thailand: '', vietnam: '', indonesia: '' },
       keywords: '',
       imageAlt: '',
       canonicalUrl: '',
@@ -1255,20 +1260,36 @@ export function ProductsPage() {
                   </div>
                 </div>
               ) : (
-                <SeoPanel
-                  mode="product"
-                  seo={editing.data.seo}
-                  imageAlt={editing.data.imageAlt}
-                  onImageAltChange={(alt) =>
-                    setEditing({ ...editing, data: { ...editing.data, imageAlt: alt, seo: { ...editing.data.seo, imageAlt: alt } } })
-                  }
-                  contextData={{
-                    id: editing.data.id,
-                    name: editing.data.name,
-                    category: editing.data.category,
-                  }}
-                  onChange={(updatedSeo) => setEditing({ ...editing, data: { ...editing.data, seo: updatedSeo } })}
-                />
+                <div className="space-y-3">
+                  {editing.isNew && (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-[#0B3765]">
+                      Click <strong>Suggest International SEO</strong> below (or save draft) to auto-generate unique Meta Title, Description, Malaysia/Thailand/Vietnam/Indonesia keywords, H1 &amp; Image ALT suggestions for review before publishing.
+                    </div>
+                  )}
+                  <SeoPanel
+                    mode="product"
+                    seo={editing.data.seo}
+                    imageAlt={editing.data.imageAlt}
+                    onImageAltChange={(alt) =>
+                      setEditing({ ...editing, data: { ...editing.data, imageAlt: alt, seo: { ...editing.data.seo, imageAlt: alt } } })
+                    }
+                    productDescription={editing.data.detailedDesc}
+                    onProductDescriptionChange={(desc) =>
+                      setEditing({ ...editing, data: { ...editing.data, detailedDesc: desc } })
+                    }
+                    contextData={{
+                      id: editing.data.id,
+                      name: editing.data.name,
+                      category: editing.data.category,
+                      origin: editing.data.origin,
+                      shortDesc: editing.data.shortDesc,
+                      packaging: editing.data.packaging,
+                      varieties: editing.data.varieties,
+                      purity: editing.data.purity,
+                    }}
+                    onChange={(updatedSeo) => setEditing({ ...editing, data: { ...editing.data, seo: updatedSeo } })}
+                  />
+                </div>
               )}
             </div>
 
