@@ -2,7 +2,13 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { getDb, logActivity } from '../db/database.js';
 import { getClientIp, requireAuth, requireCsrf } from '../middleware/auth.js';
-import { dispatchBusinessInquiryNotification, dispatchMobileInquiryNotification } from '../utils/emailNotifier.js';
+import {
+  dispatchBusinessInquiryNotification,
+  dispatchMobileInquiryNotification,
+  getNotificationConfigSummary,
+  retryEmailNotification,
+  retryMobileNotification,
+} from '../utils/emailNotifier.js';
 import { defaultInquirySettings, ensureInquirySettings } from '../db/seed.js';
 import { exportPublishedIntegrationBundle } from '../utils/bundleExporter.js';
 import { recordSiteConfigChange } from '../utils/changeHistory.js';
@@ -18,6 +24,26 @@ function checkPublicInquiryRate(ip) {
   list.push(now);
   ipHits.set(ip, list);
   return true;
+}
+
+function cleanSingleLine(val, maxLen = 180) {
+  return String(val || '')
+    .replace(/[\x00-\x1F\x7F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function cleanMultiline(val, maxLen = 4000) {
+  return String(val || '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function countLinks(str = '') {
+  const m = String(str).match(/https?:\/\/|www\./gi);
+  return m ? m.length : 0;
 }
 
 function getPublishedContactPageConfig(db) {
@@ -79,19 +105,23 @@ router.post('/', async (req, res) => {
   const isContactBusinessForm = sourceType === 'contact-business-inquiry';
   const isProductPageForm = sourceType === 'product-page-inquiry';
 
-  const fullName = String(b.fullName || '').trim();
-  const email = String(b.email || '').trim();
-  const companyName = String(b.companyName || '').trim();
-  const country = String(b.country || '').trim();
-  const phoneCode = String(b.phoneCode || '').trim();
-  const phoneNumber = String(b.phoneNumber || '').trim();
-  const categorySlug = String(b.categorySlug || b.categoryName || b.productCategory || '').trim();
-  const productName = String(b.productName || b.productInquiry || '').trim();
-  const rawQuantity = String(b.quantity || b.orderQuantity || '').trim();
-  const quantityUnit = String(b.quantityUnit || '').trim();
-  const packagingPreference = String(b.packagingPreference || '').trim();
-  const destinationPort = String(b.destinationPort || '').trim();
-  const message = String(b.message || b.additionalRequirements || b.additionalDetails || '').trim();
+  const fullName = cleanSingleLine(b.fullName, 120);
+  const email = cleanSingleLine(b.email, 180);
+  const companyName = cleanSingleLine(b.companyName, 180);
+  const country = cleanSingleLine(b.country, 100);
+  const phoneCode = cleanSingleLine(b.phoneCode, 8);
+  const phoneNumber = cleanSingleLine(b.phoneNumber, 24);
+  const categorySlug = cleanSingleLine(b.categorySlug || b.categoryName || b.productCategory, 100);
+  const productName = cleanSingleLine(b.productName || b.productInquiry, 200);
+  const rawQuantity = cleanSingleLine(b.quantity || b.orderQuantity, 80);
+  const quantityUnit = cleanSingleLine(b.quantityUnit, 40);
+  const packagingPreference = cleanSingleLine(b.packagingPreference, 160);
+  const destinationPort = cleanSingleLine(b.destinationPort, 160);
+  const message = cleanMultiline(b.message || b.additionalRequirements || b.additionalDetails, 4000);
+
+  if (countLinks(message) > 2 || countLinks(fullName) > 0 || countLinks(companyName) > 0) {
+    return res.status(400).json({ error: 'Spam links are not allowed in business inquiry fields.' });
+  }
 
   const contactCfg = getPublishedContactPageConfig(db);
 
@@ -147,13 +177,28 @@ router.post('/', async (req, res) => {
     }
   }
 
-  // Prevent accidental duplicate submissions within 2 minutes
-  const cutoffIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  // Prevent duplicate or accidental double-click submissions
+  const cutoff2m = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const cutoff5m = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const dup = db.prepare(`
     SELECT id FROM export_inquiries
-    WHERE lower(email) = lower(?) AND lower(product_name) = lower(?) AND created_at > ?
+    WHERE (
+      lower(email) = lower(?) AND lower(product_name) = lower(?) AND created_at > ?
+    ) OR (
+      lower(full_name) = lower(?) AND lower(email) = lower(?) AND lower(product_name) = lower(?)
+      AND lower(message) = lower(?) AND created_at > ?
+    )
     ORDER BY created_at DESC LIMIT 1
-  `).get(email, productName, cutoffIso);
+  `).get(
+    email,
+    productName,
+    cutoff2m,
+    fullName,
+    email,
+    productName,
+    message || (packagingPreference ? `Packaging: ${packagingPreference}` : 'Business inquiry submitted'),
+    cutoff5m
+  );
   if (dup) {
     return res.status(409).json({
       error: `A similar inquiry (${dup.id}) was already submitted moments ago. Please wait a couple of minutes before submitting again.`,
@@ -167,41 +212,47 @@ router.post('/', async (req, res) => {
   const id = `inq_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO export_inquiries (
-      id, product_id, product_name, category_slug, full_name, email,
-      company_name, country, quantity, quantity_unit, packaging_preference, destination_port,
-      incoterm, message, source_url, source_type, phone_code, phone_number, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)
-  `).run(
-    id,
-    String(b.productId || '').trim(),
-    productName,
-    categorySlug,
-    fullName,
-    email,
-    companyName || '—',
-    country,
-    formattedQuantity,
-    quantityUnit,
-    packagingPreference,
-    destinationPort,
-    String(b.incoterm || 'FOB').trim(),
-    message || (packagingPreference ? `Packaging: ${packagingPreference}` : 'Business inquiry submitted'),
-    String(b.sourceUrl || req.headers.referer || '').slice(0, 300),
-    sourceType,
-    phoneCode,
-    phoneNumber,
-    now
-  );
+  // Destination 1: Permanently save inquiry to Admin Panel database first (independent of Email/WhatsApp delivery)
+  try {
+    db.prepare(`
+      INSERT INTO export_inquiries (
+        id, product_id, product_name, category_slug, full_name, email,
+        company_name, country, quantity, quantity_unit, packaging_preference, destination_port,
+        incoterm, message, source_url, source_type, phone_code, phone_number, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)
+    `).run(
+      id,
+      cleanSingleLine(b.productId, 100),
+      productName,
+      categorySlug,
+      fullName,
+      email,
+      companyName || 'Not provided',
+      country,
+      formattedQuantity,
+      quantityUnit,
+      packagingPreference,
+      destinationPort,
+      cleanSingleLine(b.incoterm || 'FOB', 40) || 'FOB',
+      message || (packagingPreference ? `Packaging: ${packagingPreference}` : 'Business inquiry submitted'),
+      cleanSingleLine(b.sourceUrl || req.headers.referer || '', 300),
+      sourceType,
+      phoneCode,
+      phoneNumber,
+      now
+    );
+  } catch (dbErr) {
+    console.error('[Inquiry DB Save Error]', dbErr);
+    return res.status(500).json({ error: 'Unable to save your business inquiry right now. Please try again.' });
+  }
 
-  // Dispatch notifications to company's configured receiving email and mobile number
+  // Destination 2 & 3: Trigger Email & WhatsApp independently after DB save (failure in one never blocks DB save or the other channel)
   const inquirySettings = getPublishedInquirySettings(db);
   const recipientEmail = inquirySettings.receivingEmail;
   const recipientMobile = inquirySettings.receivingMobile;
   const payloadData = {
     fullName,
-    companyName: companyName || '—',
+    companyName: companyName || 'Not provided',
     email,
     country,
     phoneCode,
@@ -211,39 +262,33 @@ router.post('/', async (req, res) => {
     quantity: formattedQuantity,
     packagingPreference,
     destinationPort,
-    message: message || (packagingPreference ? `Packaging: ${packagingPreference}` : 'Business inquiry submitted'),
+    message: message || (packagingPreference ? `Packaging: ${packagingPreference}` : ''),
     createdAt: now,
   };
 
-  const emailDispatch = inquirySettings.emailNotificationsEnabled
-    ? await dispatchBusinessInquiryNotification(db, {
-        inquiryId: id,
-        recipientEmail,
-        inquiryData: payloadData,
-      })
-    : { id: null, status: 'disabled', recipientEmail, errorMessage: '' };
+  const [emailSettled, mobileSettled] = await Promise.allSettled([
+    inquirySettings.emailNotificationsEnabled
+      ? dispatchBusinessInquiryNotification(db, {
+          inquiryId: id,
+          recipientEmail,
+          inquiryData: payloadData,
+        })
+      : Promise.resolve({ id: null, status: 'disabled', recipientEmail, errorMessage: '' }),
+    inquirySettings.mobileNotificationsEnabled
+      ? dispatchMobileInquiryNotification(db, {
+          inquiryId: id,
+          recipientMobile,
+          inquiryData: payloadData,
+        })
+      : Promise.resolve({ id: null, status: 'disabled', channel: 'whatsapp', recipientMobile, errorMessage: '' }),
+  ]);
 
-  if (emailDispatch.status === 'failed') {
-    db.prepare('DELETE FROM export_inquiries WHERE id = ?').run(id);
-    return res.status(502).json({
-      error: `We could not send the email notification (${emailDispatch.errorMessage || 'SMTP failure'}). Please try again or contact ${recipientEmail} directly.`,
-    });
-  }
-
-  const mobileDispatch = inquirySettings.mobileNotificationsEnabled
-    ? await dispatchMobileInquiryNotification(db, {
-        inquiryId: id,
-        recipientMobile,
-        inquiryData: payloadData,
-      })
-    : { id: null, status: 'disabled', channel: 'sms_whatsapp', recipientMobile, errorMessage: '' };
-
-  if (mobileDispatch.status === 'failed') {
-    db.prepare('DELETE FROM export_inquiries WHERE id = ?').run(id);
-    return res.status(502).json({
-      error: `We could not send the mobile alert (${mobileDispatch.errorMessage || 'Mobile gateway failure'}). Please try again shortly.`,
-    });
-  }
+  const emailDispatch = emailSettled.status === 'fulfilled'
+    ? emailSettled.value
+    : { id: null, status: 'failed', recipientEmail, errorMessage: emailSettled.reason?.message || 'Unexpected email error' };
+  const mobileDispatch = mobileSettled.status === 'fulfilled'
+    ? mobileSettled.value
+    : { id: null, status: 'failed', channel: 'whatsapp', recipientMobile, errorMessage: mobileSettled.reason?.message || 'Unexpected WhatsApp error' };
 
   logActivity(db, {
     userEmail: email || fullName,
@@ -290,6 +335,26 @@ router.get('/', requireAuth, (req, res) => {
 
   let inquiries = db.prepare('SELECT * FROM export_inquiries ORDER BY created_at DESC LIMIT 1000').all();
   const newCount = inquiries.filter((i) => i.status === 'new').length;
+
+  const emailMap = new Map();
+  for (const row of db.prepare('SELECT inquiry_id, status, error_message, attempt_count, sent_at, created_at FROM email_notifications ORDER BY created_at DESC LIMIT 1000').all()) {
+    if (!emailMap.has(row.inquiry_id)) emailMap.set(row.inquiry_id, row);
+  }
+  const waMap = new Map();
+  for (const row of db.prepare('SELECT inquiry_id, status, error_message, channel, attempt_count, sent_at, created_at FROM mobile_notifications ORDER BY created_at DESC LIMIT 1000').all()) {
+    if (!waMap.has(row.inquiry_id)) waMap.set(row.inquiry_id, row);
+  }
+  inquiries = inquiries.map((inq) => {
+    const e = emailMap.get(inq.id);
+    const w = waMap.get(inq.id);
+    return {
+      ...inq,
+      email_status: e?.status || 'none',
+      email_error: e?.error_message || '',
+      whatsapp_status: w?.status || 'none',
+      whatsapp_error: w?.error_message || '',
+    };
+  });
 
   if (q) {
     inquiries = inquiries.filter((i) =>
@@ -421,7 +486,128 @@ router.get('/notifications', requireAuth, (_req, res) => {
   const db = getDb();
   const notifications = db.prepare('SELECT * FROM email_notifications ORDER BY created_at DESC LIMIT 200').all();
   const mobileNotifications = db.prepare('SELECT * FROM mobile_notifications ORDER BY created_at DESC LIMIT 200').all();
-  res.json({ notifications, mobileNotifications });
+  res.json({
+    notifications,
+    mobileNotifications,
+    configStatus: getNotificationConfigSummary(db),
+  });
+});
+
+router.post('/:id/retry-notifications', requireAuth, requireCsrf, async (req, res) => {
+  const db = getDb();
+  const inquiryRow = db.prepare('SELECT * FROM export_inquiries WHERE id = ?').get(req.params.id);
+  if (!inquiryRow) return res.status(404).json({ error: 'Inquiry not found.' });
+
+  const channel = ['email', 'whatsapp', 'all'].includes(String(req.body?.channel || 'all'))
+    ? String(req.body?.channel || 'all')
+    : 'all';
+  const settings = getPublishedInquirySettings(db);
+  const existingEmail = db.prepare('SELECT * FROM email_notifications WHERE inquiry_id = ? ORDER BY created_at DESC LIMIT 1').get(inquiryRow.id);
+  const existingWa = db.prepare('SELECT * FROM mobile_notifications WHERE inquiry_id = ? ORDER BY created_at DESC LIMIT 1').get(inquiryRow.id);
+
+  let emailResult = null;
+  let whatsappResult = null;
+
+  if (channel === 'all' || channel === 'email') {
+    emailResult = await retryEmailNotification(db, {
+      inquiryRow,
+      existingLogRow: existingEmail,
+      recipientEmail: settings.receivingEmail,
+    });
+  }
+  if (channel === 'all' || channel === 'whatsapp') {
+    whatsappResult = await retryMobileNotification(db, {
+      inquiryRow,
+      existingLogRow: existingWa,
+      recipientMobile: settings.receivingMobile,
+    });
+  }
+
+  logActivity(db, {
+    userId: req.user.id,
+    userEmail: req.user.email,
+    action: 'INQUIRY_NOTIFICATION_RETRIED',
+    targetType: 'inquiry',
+    targetId: inquiryRow.id,
+    details: `Retried ${channel} notifications for ${inquiryRow.id}: email=${emailResult?.status || 'skipped'}, whatsapp=${whatsappResult?.status || 'skipped'}`,
+    ipAddress: getClientIp(req),
+  });
+
+  res.json({ success: true, inquiryId: inquiryRow.id, emailResult, whatsappResult });
+});
+
+router.post('/notifications/retry-failed', requireAuth, requireCsrf, async (req, res) => {
+  const db = getDb();
+  const settings = getPublishedInquirySettings(db);
+  const failedEmails = db.prepare("SELECT * FROM email_notifications WHERE status IN ('failed', 'not_configured', 'queued_local') ORDER BY created_at DESC LIMIT 50").all();
+  const failedWa = db.prepare("SELECT * FROM mobile_notifications WHERE status IN ('failed', 'not_configured', 'queued_local') ORDER BY created_at DESC LIMIT 50").all();
+
+  const summary = { emailAttempted: 0, emailSent: 0, whatsappAttempted: 0, whatsappSent: 0 };
+  for (const logRow of failedEmails) {
+    const inq = db.prepare('SELECT * FROM export_inquiries WHERE id = ?').get(logRow.inquiry_id);
+    if (!inq) continue;
+    summary.emailAttempted++;
+    const r = await retryEmailNotification(db, { inquiryRow: inq, existingLogRow: logRow, recipientEmail: settings.receivingEmail });
+    if (r.status === 'sent') summary.emailSent++;
+  }
+  for (const logRow of failedWa) {
+    const inq = db.prepare('SELECT * FROM export_inquiries WHERE id = ?').get(logRow.inquiry_id);
+    if (!inq) continue;
+    summary.whatsappAttempted++;
+    const r = await retryMobileNotification(db, { inquiryRow: inq, existingLogRow: logRow, recipientMobile: settings.receivingMobile });
+    if (r.status === 'sent') summary.whatsappSent++;
+  }
+
+  logActivity(db, {
+    userId: req.user.id,
+    userEmail: req.user.email,
+    action: 'INQUIRY_NOTIFICATIONS_BULK_RETRY',
+    targetType: 'inquiry_settings',
+    details: `Retried failed inquiry notifications: ${JSON.stringify(summary)}`,
+    ipAddress: getClientIp(req),
+  });
+
+  res.json({ success: true, summary });
+});
+
+router.post('/test-notifications', requireAuth, requireCsrf, async (req, res) => {
+  const db = getDb();
+  const settings = getPublishedInquirySettings(db);
+  const testId = `TEST_${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+  const now = new Date().toISOString();
+  const testPayload = {
+    fullName: 'Admin Notification Test',
+    country: 'India',
+    companyName: 'Vedanta International Verification',
+    email: settings.receivingEmail,
+    phoneCode: '+91',
+    phoneNumber: '6355925557',
+    phoneFull: '+91 6355925557',
+    productName: 'Test Export Inquiry Dispatch',
+    message: 'Automated 3-channel delivery verification from Admin Panel.',
+    createdAt: now,
+  };
+
+  const [emailRes, waRes] = await Promise.all([
+    dispatchBusinessInquiryNotification(db, {
+      inquiryId: testId,
+      recipientEmail: settings.receivingEmail,
+      inquiryData: testPayload,
+    }),
+    dispatchMobileInquiryNotification(db, {
+      inquiryId: testId,
+      recipientMobile: settings.receivingMobile,
+      inquiryData: testPayload,
+    }),
+  ]);
+
+  res.json({
+    success: true,
+    testId,
+    configStatus: getNotificationConfigSummary(db),
+    emailResult: { status: emailRes.status, recipient: emailRes.recipientEmail, errorMessage: emailRes.errorMessage },
+    whatsappResult: { status: waRes.status, recipient: waRes.recipientMobile, channel: waRes.channel, errorMessage: waRes.errorMessage },
+  });
 });
 
 router.patch('/:id/status', requireAuth, requireCsrf, (req, res) => {

@@ -39,6 +39,9 @@ export function InquiriesPage() {
   const [inquiries, setInquiries] = useState<ExportInquiryRecord[]>([]);
   const [emailLogs, setEmailLogs] = useState<any[]>([]);
   const [whatsappLogs, setWhatsappLogs] = useState<any[]>([]);
+  const [configStatus, setConfigStatus] = useState<any>(null);
+  const [retryingKey, setRetryingKey] = useState<string | null>(null);
+  const [testingChannels, setTestingChannels] = useState(false);
   const [settings, setSettings] = useState<{
     receivingEmail: string;
     receivingMobile: string;
@@ -77,13 +80,14 @@ export function InquiriesPage() {
     try {
       const [inqRes, notifRes, setRes] = await Promise.all([
         apiRequest<{ inquiries: ExportInquiryRecord[]; newCount?: number }>('/api/inquiries'),
-        apiRequest<{ notifications: any[]; mobileNotifications?: any[] }>('/api/inquiries/notifications'),
+        apiRequest<{ notifications: any[]; mobileNotifications?: any[]; configStatus?: any }>('/api/inquiries/notifications'),
         apiRequest<{ settings: any }>('/api/inquiries/settings').catch(() => ({ settings: null })),
       ]);
       const rows = inqRes.inquiries || [];
       setInquiries(rows);
       setEmailLogs(notifRes.notifications || []);
       setWhatsappLogs(notifRes.mobileNotifications || []);
+      if (notifRes.configStatus) setConfigStatus(notifRes.configStatus);
       if (setRes?.settings) setSettings(setRes.settings);
 
       const viewId = searchParams.get('view');
@@ -151,6 +155,55 @@ export function InquiriesPage() {
       showToast(`Inquiry ${id} marked as ${nextStatus}.`);
     } catch (err: any) {
       showToast(err?.message || 'Could not update status.');
+    }
+  };
+
+  const handleRetryInquiryNotification = async (inquiryId: string, channel: 'email' | 'whatsapp' | 'all' = 'all') => {
+    const key = `${inquiryId}:${channel}`;
+    setRetryingKey(key);
+    try {
+      const res = await apiRequest<{ emailResult?: any; whatsappResult?: any }>(`/api/inquiries/${inquiryId}/retry-notifications`, {
+        method: 'POST',
+        json: { channel },
+      });
+      await loadAll();
+      const parts: string[] = [];
+      if (res.emailResult) parts.push(`Email: ${res.emailResult.status}`);
+      if (res.whatsappResult) parts.push(`WhatsApp: ${res.whatsappResult.status}`);
+      showToast(`Retry finished for ${inquiryId} (${parts.join(', ')})`);
+    } catch (err: any) {
+      showToast(err?.message || 'Retry failed.');
+    } finally {
+      setRetryingKey(null);
+    }
+  };
+
+  const handleRetryAllFailed = async () => {
+    setRetryingKey('bulk');
+    try {
+      const res = await apiRequest<{ summary: any }>('/api/inquiries/notifications/retry-failed', { method: 'POST' });
+      await loadAll();
+      showToast(`Retried failed alerts — Email sent: ${res.summary?.emailSent || 0}/${res.summary?.emailAttempted || 0}, WhatsApp sent: ${res.summary?.whatsappSent || 0}/${res.summary?.whatsappAttempted || 0}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Bulk retry failed.');
+    } finally {
+      setRetryingKey(null);
+    }
+  };
+
+  const handleTestChannels = async () => {
+    setTestingChannels(true);
+    try {
+      const res = await apiRequest<{ emailResult: any; whatsappResult: any; configStatus: any }>('/api/inquiries/test-notifications', {
+        method: 'POST',
+      });
+      if (res.configStatus) setConfigStatus(res.configStatus);
+      await loadAll();
+      showToast(`Test completed — Email: ${res.emailResult?.status}, WhatsApp: ${res.whatsappResult?.status}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Test dispatch failed.');
+    } finally {
+      setTestingChannels(false);
     }
   };
 
@@ -389,6 +442,7 @@ export function InquiriesPage() {
                       <th className="px-4 py-3 font-semibold">Country</th>
                       <th className="px-4 py-3 font-semibold">Product Name</th>
                       <th className="px-4 py-3 font-semibold">Additional Details</th>
+                      <th className="px-4 py-3 font-semibold">Alerts (Email / WA)</th>
                       <th className="px-4 py-3 font-semibold">Status</th>
                       <th className="px-4 py-3 font-semibold text-right">Actions</th>
                     </tr>
@@ -414,6 +468,16 @@ export function InquiriesPage() {
                         <td className="px-4 py-3 font-semibold text-[#0B3765]">{inq.product_name}</td>
                         <td className="px-4 py-3 max-w-xs text-slate-600">
                           <div className="line-clamp-2">{inq.message || '—'}</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex flex-col gap-1 text-[10px]">
+                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold uppercase w-fit ${inq.email_status === 'sent' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`} title={inq.email_error || ''}>
+                              Email: {inq.email_status || 'none'}
+                            </span>
+                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold uppercase w-fit ${inq.whatsapp_status === 'sent' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`} title={inq.whatsapp_error || ''}>
+                              WA: {inq.whatsapp_status || 'none'}
+                            </span>
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <select
@@ -460,6 +524,34 @@ export function InquiriesPage() {
       {/* TAB 2: WHATSAPP & EMAIL DELIVERY LOGS */}
       {tab === 'logs' && (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs">
+            <div>
+              <div className="font-bold text-[#123D64]">Notification Delivery Health &amp; Retries</div>
+              <div className="text-slate-500 mt-0.5">
+                SMTP Email: <strong className={configStatus?.smtpConfigured ? 'text-emerald-700' : 'text-amber-700'}>{configStatus?.smtpConfigured ? `Configured (${configStatus.smtpHost}:${configStatus.smtpPort})` : 'Not Configured in .env'}</strong>
+                {' · '}
+                WhatsApp API: <strong className={configStatus?.whatsappConfigured ? 'text-emerald-700' : 'text-amber-700'}>{configStatus?.whatsappConfigured ? `Configured (${configStatus.whatsappProvider})` : 'Not Configured in .env'}</strong>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={testingChannels}
+                onClick={handleTestChannels}
+                className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-50"
+              >
+                {testingChannels ? 'Testing...' : 'Send Test Notification'}
+              </button>
+              <button
+                type="button"
+                disabled={retryingKey === 'bulk'}
+                onClick={handleRetryAllFailed}
+                className="rounded-xl bg-[#0B3765] px-3.5 py-2 font-semibold text-white hover:bg-[#082a4f] disabled:opacity-50"
+              >
+                {retryingKey === 'bulk' ? 'Retrying...' : 'Retry All Failed / Pending'}
+              </button>
+            </div>
+          </div>
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
             <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -498,15 +590,27 @@ export function InquiriesPage() {
                           <td className="px-4 py-2.5 font-mono font-bold text-slate-900">{w.inquiry_id}</td>
                           <td className="px-4 py-2.5 font-mono font-semibold text-emerald-700 whitespace-nowrap">{w.recipient_mobile}</td>
                           <td className="px-4 py-2.5 text-slate-700 max-w-lg whitespace-pre-line">{w.message_text}</td>
-                          <td className="px-4 py-2.5 whitespace-nowrap">
+                          <td className="px-4 py-2.5">
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                              w.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : w.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800'
+                              w.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : w.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
                             }`}>
                               {w.channel || 'whatsapp'} · {w.status}
                             </span>
+                            {w.attempt_count > 1 && <div className="text-[10px] text-slate-400 mt-0.5">Attempts: {w.attempt_count}</div>}
+                            {w.error_message && <div className="text-[10px] text-red-600 mt-0.5 max-w-xs">{w.error_message}</div>}
                           </td>
                           <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">{formatDateTime(w.created_at)}</td>
-                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                            {w.status !== 'sent' && !String(w.inquiry_id || '').startsWith('TEST_') && (
+                              <button
+                                type="button"
+                                disabled={retryingKey === `${w.inquiry_id}:whatsapp`}
+                                onClick={() => handleRetryInquiryNotification(w.inquiry_id, 'whatsapp')}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                              >
+                                <RefreshCw className="h-3 w-3" /> Retry
+                              </button>
+                            )}
                             {waHref && (
                               <a
                                 href={waHref}
@@ -562,12 +666,26 @@ export function InquiriesPage() {
                           <div className="font-semibold text-slate-900">{n.subject}</div>
                           {n.body_text && <div className="mt-1 text-[11px] text-slate-500 whitespace-pre-line">{n.body_text}</div>}
                         </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                            n.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : n.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800'
-                          }`}>
-                            {n.status}
-                          </span>
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              n.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : n.status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {n.status}
+                            </span>
+                            {n.status !== 'sent' && !String(n.inquiry_id || '').startsWith('TEST_') && (
+                              <button
+                                type="button"
+                                disabled={retryingKey === `${n.inquiry_id}:email`}
+                                onClick={() => handleRetryInquiryNotification(n.inquiry_id, 'email')}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100"
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" /> Retry
+                              </button>
+                            )}
+                          </div>
+                          {n.attempt_count > 1 && <div className="text-[10px] text-slate-400 mt-0.5">Attempts: {n.attempt_count}</div>}
+                          {n.error_message && <div className="text-[10px] text-red-600 mt-0.5 max-w-xs">{n.error_message}</div>}
                         </td>
                         <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">{formatDateTime(n.created_at)}</td>
                       </tr>
@@ -746,9 +864,20 @@ export function InquiriesPage() {
                 <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3">
                   <div className="font-bold text-emerald-900">WhatsApp Dispatch Status</div>
                   {linkedWhatsappForView ? (
-                    <div className="mt-1 space-y-0.5 text-[11px] text-slate-700">
+                    <div className="mt-1 space-y-1 text-[11px] text-slate-700">
                       <div>To: <strong className="font-mono">{linkedWhatsappForView.recipient_mobile}</strong></div>
                       <div>Status: <strong className="uppercase">{linkedWhatsappForView.status}</strong> ({linkedWhatsappForView.channel})</div>
+                      {linkedWhatsappForView.error_message && <div className="text-red-600">{linkedWhatsappForView.error_message}</div>}
+                      {linkedWhatsappForView.status !== 'sent' && (
+                        <button
+                          type="button"
+                          disabled={retryingKey === `${viewInquiry.id}:whatsapp`}
+                          onClick={() => handleRetryInquiryNotification(viewInquiry.id, 'whatsapp')}
+                          className="mt-1 inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                        >
+                          <RefreshCw className="h-3 w-3" /> Retry WhatsApp
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="mt-1 text-[11px] text-slate-500">No WhatsApp dispatch record linked.</div>
@@ -757,9 +886,20 @@ export function InquiriesPage() {
                 <div className="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3">
                   <div className="font-bold text-sky-900">Email Dispatch Status</div>
                   {linkedEmailForView ? (
-                    <div className="mt-1 space-y-0.5 text-[11px] text-slate-700">
+                    <div className="mt-1 space-y-1 text-[11px] text-slate-700">
                       <div>To: <strong className="break-all">{linkedEmailForView.recipient_email}</strong></div>
                       <div>Status: <strong className="uppercase">{linkedEmailForView.status}</strong></div>
+                      {linkedEmailForView.error_message && <div className="text-red-600">{linkedEmailForView.error_message}</div>}
+                      {linkedEmailForView.status !== 'sent' && (
+                        <button
+                          type="button"
+                          disabled={retryingKey === `${viewInquiry.id}:email`}
+                          onClick={() => handleRetryInquiryNotification(viewInquiry.id, 'email')}
+                          className="mt-1 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-50"
+                        >
+                          <RefreshCw className="h-3 w-3" /> Retry Email
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="mt-1 text-[11px] text-slate-500">No email dispatch record linked.</div>
@@ -794,7 +934,7 @@ export function InquiriesPage() {
                     </a>
                   )}
                   <a
-                    href={`mailto:${viewInquiry.email}?subject=${encodeURIComponent(`Re: Vedant International Inquiry (${viewInquiry.id}) — ${viewInquiry.product_name}`)}`}
+                    href={`mailto:${viewInquiry.email}?subject=${encodeURIComponent(`Re: Vedanta International Inquiry (${viewInquiry.id}) — ${viewInquiry.product_name}`)}`}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#078BC7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0B3765]"
                   >
                     <Mail className="h-3.5 w-3.5" /> Reply via Email

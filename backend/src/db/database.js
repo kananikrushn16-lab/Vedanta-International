@@ -462,6 +462,23 @@ function initSchema(db) {
   }
   db.exec("UPDATE users SET login_id = name WHERE login_id = '' OR login_id IS NULL");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_secondary_email ON users(LOWER(secondary_email)) WHERE secondary_email != ''");
+
+  // Safe migrations for inquiry email & WhatsApp delivery tracking + retries
+  for (const tbl of ['email_notifications', 'mobile_notifications']) {
+    const cols = db.prepare(`PRAGMA table_info(${tbl})`).all().map((c) => c.name);
+    if (!cols.includes('attempt_count')) {
+      db.exec(`ALTER TABLE ${tbl} ADD COLUMN attempt_count INTEGER NOT NULL DEFAULT 1`);
+    }
+    if (!cols.includes('last_attempt_at')) {
+      db.exec(`ALTER TABLE ${tbl} ADD COLUMN last_attempt_at TEXT DEFAULT NULL`);
+    }
+    if (!cols.includes('provider')) {
+      db.exec(`ALTER TABLE ${tbl} ADD COLUMN provider TEXT DEFAULT ''`);
+    }
+    if (!cols.includes('external_message_id')) {
+      db.exec(`ALTER TABLE ${tbl} ADD COLUMN external_message_id TEXT DEFAULT ''`);
+    }
+  }
 }
 
 export function logActivity(db, { userId = null, userEmail = 'system', action, targetType = '', targetId = '', details = '', ipAddress = '' }) {

@@ -322,6 +322,10 @@ export interface ExportInquiryRecord {
   source_url: string;
   source_type?: string;
   status: 'new' | 'reviewed' | 'quoted' | 'closed';
+  email_status?: string;
+  email_error?: string;
+  whatsapp_status?: string;
+  whatsapp_error?: string;
   created_at: string;
 }
 
