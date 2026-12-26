@@ -1032,6 +1032,13 @@ export function renderContactPageSectionsHtml(contactCfg = {}) {
                 form.querySelectorAll('.is-invalid').forEach(function(el) { el.classList.remove('is-invalid'); });
                 form.querySelectorAll('.vi-cf-err.visible').forEach(function(el) { el.textContent = ''; el.classList.remove('visible'); });
                 showBanner(data.message || FORM_CFG.successMessage || 'Thank you for your business inquiry! Our team has received your requirements and will get back to you soon.', 'success');
+                if (typeof window.__viTrackConversion === 'function') {
+                  window.__viTrackConversion('generate_lead', data.referenceId || '', {
+                    form_type: 'contact-business-inquiry',
+                    product_name: productName || '',
+                    country: country || '',
+                  });
+                }
                 form.reset();
                 manualDialOverride = false;
                 if (countryVal) countryVal.value = '';

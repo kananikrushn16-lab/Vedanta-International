@@ -1331,6 +1331,13 @@ export function renderProductInquirySectionHtml(db, sec, { mode = 'published', a
                 showBanner(data.error || 'Unable to submit your inquiry at this moment. Please check your details and try again.', 'error');
               } else {
                 showBanner(data.message || 'Thank you for your inquiry! Our team has received your request and will review your requirements.', 'success');
+                if (typeof window.__viTrackConversion === 'function') {
+                  window.__viTrackConversion('generate_lead', data.referenceId || '', {
+                    form_type: 'product-page-inquiry',
+                    product_name: productName || '',
+                    country: matchedCountry || '',
+                  });
+                }
                 form.reset();
                 countryValue.value = '';
                 populateProductsForCategory('');

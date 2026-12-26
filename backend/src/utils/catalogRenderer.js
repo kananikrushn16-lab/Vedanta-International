@@ -1218,6 +1218,13 @@ function renderQuoteModalHtml() {
               } else {
                 alertBox.className = 'vi-form-status success';
                 alertBox.textContent = data.message;
+                if (typeof window.__viTrackConversion === 'function') {
+                  window.__viTrackConversion('generate_lead', data.referenceId || '', {
+                    form_type: 'catalogue-modal-inquiry',
+                    product_name: payload.productName || '',
+                    country: payload.country || '',
+                  });
+                }
                 form.reset();
                 document.getElementById('viModalProductName').value = payload.productName;
                 document.getElementById('viModalCategoryName').value = payload.categoryName;
@@ -2472,6 +2479,13 @@ export function buildProductDetailHtmlContent(product, category, relatedProducts
               } else {
                 alertBox.className = 'vi-form-status success';
                 alertBox.textContent = data.message;
+                if (typeof window.__viTrackConversion === 'function') {
+                  window.__viTrackConversion('generate_lead', data.referenceId || '', {
+                    form_type: 'product-detail-quote',
+                    product_name: payload.productName || '',
+                    country: payload.country || '',
+                  });
+                }
                 form.reset();
                 document.getElementById('pdFormProduct').value = payload.productName;
                 document.getElementById('pdFormCategory').value = payload.categoryName;
@@ -2500,6 +2514,7 @@ export function injectCatalogueSchemasAndMeta($, {
   ogImage,
   robotsContent = 'index, follow',
   extraSchemas = [],
+  ga4Snippet = '',
   baseUrl = 'https://vedantainternational.com',
   assetPrefix = '/',
 }) {
@@ -2542,6 +2557,9 @@ export function injectCatalogueSchemasAndMeta($, {
 
   for (const s of extraSchemas) {
     if (s) $('head').append(`<script type="application/ld+json">${JSON.stringify(s)}</script>`);
+  }
+  if (ga4Snippet) {
+    $('head').append(ga4Snippet);
   }
 }
 

@@ -1,0 +1,1324 @@
+{
+  "assets/images/01_HOME_PAGE/Vedant_Home_Hero_Background_HD.jpg": {
+    "default": "assets/images/optimized/01_HOME_PAGE-Vedant_Home_Hero_Background_HD.webp",
+    "origWidth": 1920,
+    "origHeight": 720,
+    "origBytes": 178830,
+    "optBytes": 127166,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedant_Home_Hero_Background_HD-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedant_Home_Hero_Background_HD-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedant_Home_Hero_Background_HD-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedant_Home_Hero_Background_HD.webp"
+      }
+    ]
+  },
+  "assets/images/01_HOME_PAGE/Vedanta_International_About_Image_1600x1200.webp": {
+    "default": "assets/images/optimized/01_HOME_PAGE-Vedanta_International_About_Image_1600x1200.webp",
+    "origWidth": 1600,
+    "origHeight": 1200,
+    "origBytes": 120716,
+    "optBytes": 77870,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedanta_International_About_Image_1600x1200-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedanta_International_About_Image_1600x1200-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/01_HOME_PAGE-Vedanta_International_About_Image_1600x1200.webp"
+      }
+    ]
+  },
+  "assets/images/01_HOME_PAGE/product-pulses.webp": {
+    "default": "assets/images/optimized/01_HOME_PAGE-product-pulses.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 158874,
+    "optBytes": 147362,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-pulses-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-pulses-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-pulses.webp"
+      }
+    ]
+  },
+  "assets/images/01_HOME_PAGE/product-rice.webp": {
+    "default": "assets/images/optimized/01_HOME_PAGE-product-rice.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 180186,
+    "optBytes": 170448,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-rice-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-rice.webp"
+      }
+    ]
+  },
+  "assets/images/01_HOME_PAGE/product-spices.webp": {
+    "default": "assets/images/optimized/01_HOME_PAGE-product-spices.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 147302,
+    "optBytes": 134296,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-spices-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-spices-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/01_HOME_PAGE-product-spices.webp"
+      }
+    ]
+  },
+  "assets/images/02_ABOUT_US/Vedant_About_Us_Background_HD.png": {
+    "default": "assets/images/optimized/02_ABOUT_US-Vedant_About_Us_Background_HD.webp",
+    "origWidth": 1920,
+    "origHeight": 720,
+    "origBytes": 503972,
+    "optBytes": 91718,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_About_Us_Background_HD-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_About_Us_Background_HD-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_About_Us_Background_HD-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_About_Us_Background_HD.webp"
+      }
+    ]
+  },
+  "assets/images/02_ABOUT_US/Vedant_International_Our_Story_Full_HD_1920x1080.jpg": {
+    "default": "assets/images/optimized/02_ABOUT_US-Vedant_International_Our_Story_Full_HD_1920x1080.webp",
+    "origWidth": 1920,
+    "origHeight": 1080,
+    "origBytes": 281844,
+    "optBytes": 110012,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_International_Our_Story_Full_HD_1920x1080-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_International_Our_Story_Full_HD_1920x1080-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedant_International_Our_Story_Full_HD_1920x1080.webp"
+      }
+    ]
+  },
+  "assets/images/02_ABOUT_US/Vedanta_International_About_Image_1600x1200.webp": {
+    "default": "assets/images/optimized/02_ABOUT_US-Vedanta_International_About_Image_1600x1200.webp",
+    "origWidth": 1600,
+    "origHeight": 1200,
+    "origBytes": 120716,
+    "optBytes": 77870,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedanta_International_About_Image_1600x1200-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedanta_International_About_Image_1600x1200-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/02_ABOUT_US-Vedanta_International_About_Image_1600x1200.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/1121-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-1121-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 123692,
+    "optBytes": 59602,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1121-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1121-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1121-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/1401-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-1401-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 123362,
+    "optBytes": 58754,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1401-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1401-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1401-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/1509-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-1509-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 123948,
+    "optBytes": 59350,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1509-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1509-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1509-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/1718-pusa-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-1718-pusa-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 123204,
+    "optBytes": 58646,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1718-pusa-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1718-pusa-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-1718-pusa-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/MK_Product_Hero_Quality_Books_2048px.png": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_2048px.webp",
+    "origWidth": 2048,
+    "origHeight": 768,
+    "origBytes": 594482,
+    "optBytes": 161486,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_2048px-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_2048px-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_2048px-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_2048px.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/MK_Product_Hero_Quality_Books_3072px.png": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_3072px.webp",
+    "origWidth": 3072,
+    "origHeight": 1152,
+    "origBytes": 1222367,
+    "optBytes": 158740,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_3072px-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_3072px-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_3072px-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-MK_Product_Hero_Quality_Books_3072px.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/adzuki-beans.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-adzuki-beans.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 79862,
+    "optBytes": 37824,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-adzuki-beans-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-adzuki-beans-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-adzuki-beans.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/black-pepper-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-black-pepper-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 99368,
+    "optBytes": 51830,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-black-pepper-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-black-pepper-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-black-pepper-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/chickpea.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-chickpea.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 65870,
+    "optBytes": 31994,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-chickpea-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-chickpea-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-chickpea.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/clove-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-clove-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 79144,
+    "optBytes": 19074,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-clove-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-clove-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-clove-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/coriander-seeds-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 94544,
+    "optBytes": 46618,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/coriander-seeds.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 86236,
+    "optBytes": 40078,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-coriander-seeds.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/dry-ginger-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-dry-ginger-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 103036,
+    "optBytes": 14582,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-ginger-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-ginger-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-ginger-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/dry-mango-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-dry-mango-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 75986,
+    "optBytes": 36040,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-mango-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-mango-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-dry-mango-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/fennel-seeds.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-fennel-seeds.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 94672,
+    "optBytes": 44876,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fennel-seeds-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fennel-seeds-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fennel-seeds.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/fenugreek-seeds.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-fenugreek-seeds.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 84908,
+    "optBytes": 37652,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fenugreek-seeds-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fenugreek-seeds-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-fenugreek-seeds.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/garam-masala.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-garam-masala.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 102086,
+    "optBytes": 49598,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garam-masala-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garam-masala-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garam-masala.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/garlic-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-garlic-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 67970,
+    "optBytes": 30206,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garlic-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garlic-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-garlic-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/green-gram-beans.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-green-gram-beans.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 79676,
+    "optBytes": 38300,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-gram-beans-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-gram-beans-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-gram-beans.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/green-peas.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-green-peas.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 68722,
+    "optBytes": 33218,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-peas-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-peas-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-green-peas.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/ir-64-non-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-ir-64-non-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 112722,
+    "optBytes": 54032,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-ir-64-non-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-ir-64-non-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-ir-64-non-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/lobia-beans.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-lobia-beans.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 90978,
+    "optBytes": 42956,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-lobia-beans-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-lobia-beans-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-lobia-beans.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/masoor-dal.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-masoor-dal.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 109946,
+    "optBytes": 50994,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-masoor-dal-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-masoor-dal-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-masoor-dal.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/matar-dal.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-matar-dal.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 109058,
+    "optBytes": 50464,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-matar-dal-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-matar-dal-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-matar-dal.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/mustard-seeds.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-mustard-seeds.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 121066,
+    "optBytes": 58058,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-mustard-seeds-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-mustard-seeds-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-mustard-seeds.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/nutmeg-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-nutmeg-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 114676,
+    "optBytes": 55668,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-nutmeg-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-nutmeg-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-nutmeg-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/parmal-non-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-parmal-non-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 119812,
+    "optBytes": 57880,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-parmal-non-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-parmal-non-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-parmal-non-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/pr-11-non-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-pr-11-non-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 116400,
+    "optBytes": 55636,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-11-non-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-11-non-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-11-non-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/pr-14-non-basmati-rice.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-pr-14-non-basmati-rice.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 116824,
+    "optBytes": 55922,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-14-non-basmati-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-14-non-basmati-rice-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-pr-14-non-basmati-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/product-pulses.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-product-pulses.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 108030,
+    "optBytes": 101740,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-pulses-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-pulses-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-pulses.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/product-rice.webp": {
+    "default": "assets/images/03_PRODUCT_PAGE/product-rice.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 119574,
+    "optBytes": 119574,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-rice-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-rice-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/03_PRODUCT_PAGE/product-rice.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/product-spices.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-product-spices.webp",
+    "origWidth": 1200,
+    "origHeight": 800,
+    "origBytes": 178430,
+    "optBytes": 169322,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-spices-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-spices-960w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-product-spices.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/psyllium-seed.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-psyllium-seed.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 124782,
+    "optBytes": 59558,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-psyllium-seed-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-psyllium-seed-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-psyllium-seed.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/rajma.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-rajma.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 111950,
+    "optBytes": 25522,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-rajma-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-rajma-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-rajma.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/red-chilli-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 100352,
+    "optBytes": 49796,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/red-chilli.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 129594,
+    "optBytes": 59062,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-red-chilli.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/split-bengal-gram.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-split-bengal-gram.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 113318,
+    "optBytes": 52436,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-split-bengal-gram-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-split-bengal-gram-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-split-bengal-gram.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/toor-dal.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-toor-dal.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 115632,
+    "optBytes": 52754,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-toor-dal-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-toor-dal-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-toor-dal.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/turmeric-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-turmeric-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 88332,
+    "optBytes": 41866,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-turmeric-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-turmeric-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-turmeric-powder.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/urad-dal.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-urad-dal.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 67984,
+    "optBytes": 30290,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-urad-dal-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-urad-dal-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-urad-dal.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/white-peas.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-white-peas.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 78568,
+    "optBytes": 37310,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-peas-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-peas-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-peas.webp"
+      }
+    ]
+  },
+  "assets/images/03_PRODUCT_PAGE/white-pepper-powder.webp": {
+    "default": "assets/images/optimized/03_PRODUCT_PAGE-white-pepper-powder.webp",
+    "origWidth": 2048,
+    "origHeight": 2048,
+    "origBytes": 76388,
+    "optBytes": 36444,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-pepper-powder-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-pepper-powder-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/03_PRODUCT_PAGE-white-pepper-powder.webp"
+      }
+    ]
+  },
+  "assets/images/04_BLOG_PAGE/Vedant_Blog_Hero_Original_2048x768.png": {
+    "default": "assets/images/optimized/04_BLOG_PAGE-Vedant_Blog_Hero_Original_2048x768.webp",
+    "origWidth": 2048,
+    "origHeight": 768,
+    "origBytes": 497505,
+    "optBytes": 85910,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/04_BLOG_PAGE-Vedant_Blog_Hero_Original_2048x768-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/04_BLOG_PAGE-Vedant_Blog_Hero_Original_2048x768-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/04_BLOG_PAGE-Vedant_Blog_Hero_Original_2048x768-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/04_BLOG_PAGE-Vedant_Blog_Hero_Original_2048x768.webp"
+      }
+    ]
+  },
+  "assets/images/05_CONTACT_US/Vedant_Contact_Clean_Background_FullHD.jpg": {
+    "default": "assets/images/optimized/05_CONTACT_US-Vedant_Contact_Clean_Background_FullHD.webp",
+    "origWidth": 1920,
+    "origHeight": 720,
+    "origBytes": 103039,
+    "optBytes": 63024,
+    "isHero": true,
+    "variants": [
+      {
+        "width": 640,
+        "url": "assets/images/optimized/05_CONTACT_US-Vedant_Contact_Clean_Background_FullHD-640w.webp"
+      },
+      {
+        "width": 1200,
+        "url": "assets/images/optimized/05_CONTACT_US-Vedant_Contact_Clean_Background_FullHD-1200w.webp"
+      },
+      {
+        "width": 1600,
+        "url": "assets/images/optimized/05_CONTACT_US-Vedant_Contact_Clean_Background_FullHD-1600w.webp"
+      },
+      {
+        "width": 1920,
+        "url": "assets/images/optimized/05_CONTACT_US-Vedant_Contact_Clean_Background_FullHD.webp"
+      }
+    ]
+  },
+  "assets/images/05_CONTACT_US/contact-shipping.webp": {
+    "default": "assets/images/optimized/05_CONTACT_US-contact-shipping.webp",
+    "origWidth": 1920,
+    "origHeight": 816,
+    "origBytes": 88682,
+    "optBytes": 52850,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/05_CONTACT_US-contact-shipping-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/05_CONTACT_US-contact-shipping-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/05_CONTACT_US-contact-shipping.webp"
+      }
+    ]
+  },
+  "assets/images/blog/black-pepper.jpg": {
+    "default": "assets/images/optimized/blog-black-pepper.webp",
+    "origWidth": 1280,
+    "origHeight": 720,
+    "origBytes": 76016,
+    "optBytes": 50498,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-black-pepper-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-black-pepper-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-black-pepper.webp"
+      }
+    ]
+  },
+  "assets/images/blog/export-documentation-customs-clearance.jpg": {
+    "default": "assets/images/optimized/blog-export-documentation-customs-clearance.webp",
+    "origWidth": 1920,
+    "origHeight": 1080,
+    "origBytes": 216200,
+    "optBytes": 81482,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-export-documentation-customs-clearance-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-export-documentation-customs-clearance-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-export-documentation-customs-clearance.webp"
+      }
+    ]
+  },
+  "assets/images/blog/indian-cumin-seeds.jpg": {
+    "default": "assets/images/optimized/blog-indian-cumin-seeds.webp",
+    "origWidth": 1280,
+    "origHeight": 720,
+    "origBytes": 88969,
+    "optBytes": 58288,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-indian-cumin-seeds-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-indian-cumin-seeds-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-indian-cumin-seeds.webp"
+      }
+    ]
+  },
+  "assets/images/blog/indian-turmeric.jpg": {
+    "default": "assets/images/optimized/blog-indian-turmeric.webp",
+    "origWidth": 1280,
+    "origHeight": 720,
+    "origBytes": 78896,
+    "optBytes": 47726,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-indian-turmeric-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-indian-turmeric-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-indian-turmeric.webp"
+      }
+    ]
+  },
+  "assets/images/blog/international-trade-laws.jpg": {
+    "default": "assets/images/optimized/blog-international-trade-laws.webp",
+    "origWidth": 1920,
+    "origHeight": 1080,
+    "origBytes": 182993,
+    "optBytes": 59154,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-international-trade-laws-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-international-trade-laws-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-international-trade-laws.webp"
+      }
+    ]
+  },
+  "assets/images/blog/sea-freight-vs-air-freight.jpg": {
+    "default": "assets/images/optimized/blog-sea-freight-vs-air-freight.webp",
+    "origWidth": 1920,
+    "origHeight": 1080,
+    "origBytes": 155694,
+    "optBytes": 53132,
+    "isHero": false,
+    "variants": [
+      {
+        "width": 480,
+        "url": "assets/images/optimized/blog-sea-freight-vs-air-freight-480w.webp"
+      },
+      {
+        "width": 960,
+        "url": "assets/images/optimized/blog-sea-freight-vs-air-freight-960w.webp"
+      },
+      {
+        "width": 1280,
+        "url": "assets/images/optimized/blog-sea-freight-vs-air-freight.webp"
+      }
+    ]
+  }
+}

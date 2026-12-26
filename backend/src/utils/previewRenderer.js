@@ -29,6 +29,7 @@ import {
 } from './schemaBuilder.js';
 import { getActiveSocialLinks } from './socialConfig.js';
 import { annotatePageElements, compileElementStyleCss } from './elementStyling.js';
+import { applyMinifiedAssetLinks, applyResponsiveImages, buildGa4HeadSnippet, minifyHtml } from './perfOptimizer.js';
 import {
   PRODUCT_EXTENSIONS_CSS,
   renderBulkSupplySectionHtml,
@@ -616,9 +617,9 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
   if (bingCode) {
     $('head').append(`<meta name="msvalidate.01" content="${bingCode.replace(/"/g, '&quot;')}">`);
   }
-  const ga4Id = googleCfg?.ga4MeasurementId || globalSeo?.googleAnalyticsId;
-  if (ga4Id && /^G-[A-Z0-9]+$/i.test(ga4Id.trim()) && mode === 'published') {
-    $('head').append(`<script async src="https://www.googletagmanager.com/gtag/js?id=${ga4Id.trim()}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4Id.trim()}');</script>`);
+  const ga4Id = googleCfg?.ga4MeasurementId || globalSeo?.googleAnalyticsId || process.env.GA4_MEASUREMENT_ID || '';
+  if (mode === 'published' && !visual) {
+    $('head').append(buildGa4HeadSnippet(ga4Id));
   }
   const gtmId = googleCfg?.gtmContainerId || globalSeo?.googleTagManagerId;
   if (gtmId && /^GTM-[A-Z0-9]+$/i.test(gtmId.trim()) && mode === 'published') {
@@ -1857,6 +1858,11 @@ export function renderWebsitePage(db, { pageSlug, mode = 'draft', visual = false
     `);
   }
 
+  if (mode === 'published' && !visual) {
+    applyResponsiveImages($, { assetPrefix, pageSlug });
+    applyMinifiedAssetLinks($);
+    return minifyHtml($.html());
+  }
   return $.html();
 }
 
@@ -1920,10 +1926,18 @@ export function renderCategoryCataloguePage(db, { categorySlug, mode = 'publishe
   $('header.site-header').after(buildCategoryPageHtmlContent(category, { assetPrefix, isAdminPreview, allCategories: categories }));
   rewriteNestedAssetUrls($, assetPrefix);
 
+  const gCfgRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'google_integrations'").get();
+  const gSeoRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'global_seo'").get();
+  const catGa4Id = (() => {
+    try { return JSON.parse(gCfgRow?.published_value || '{}').ga4MeasurementId || JSON.parse(gSeoRow?.published_value || '{}').googleAnalyticsId || process.env.GA4_MEASUREMENT_ID || ''; }
+    catch { return process.env.GA4_MEASUREMENT_ID || ''; }
+  })();
+
   const seo = category.seo || {};
   const canonicalUrl = isAllRoute ? `${baseUrl}/products/all` : (seo.canonicalUrl || `${baseUrl}/products/${category.slug}`);
   const catKeywords = [seo.focusKeyword, seo.keywords, seo.additionalKeywords].filter(Boolean).join(', ') || `${category.name}, Indian ${category.slug} exporter`;
   injectCatalogueSchemasAndMeta($, {
+    ga4Snippet: mode === 'published' ? buildGa4HeadSnippet(catGa4Id) : '',
     pageTitle: seo.seoTitle || `${category.name} Exporter from India | Vedanta International`,
     metaDescription: seo.metaDescription || category.intro || category.description,
     canonicalUrl,
@@ -1947,6 +1961,11 @@ export function renderCategoryCataloguePage(db, { categorySlug, mode = 'publishe
     ],
   });
 
+  if (mode === 'published') {
+    applyResponsiveImages($, { assetPrefix, pageSlug: 'category' });
+    applyMinifiedAssetLinks($);
+    return minifyHtml($.html());
+  }
   return $.html();
 }
 
@@ -1984,9 +2003,16 @@ export function renderProductCatalogueDetailPage(db, { categorySlug, productSlug
       ? seo.canonicalUrl
       : `${baseUrl}/products/${category.slug}/${prodSlug}`;
 
+  const gCfgRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'google_integrations'").get();
+  const gSeoRow = db.prepare("SELECT published_value FROM site_configs WHERE key = 'global_seo'").get();
+  const prodGa4Id = (() => {
+    try { return JSON.parse(gCfgRow?.published_value || '{}').ga4MeasurementId || JSON.parse(gSeoRow?.published_value || '{}').googleAnalyticsId || process.env.GA4_MEASUREMENT_ID || ''; }
+    catch { return process.env.GA4_MEASUREMENT_ID || ''; }
+  })();
   const prodCountryKws = [seo.countryKeywords, ...(seo.countryTargets ? Object.values(seo.countryTargets) : [])].filter(Boolean).join(', ');
   const prodKeywords = [seo.focusKeyword, seo.keywords, seo.additionalKeywords, prodCountryKws].filter(Boolean).join(', ') || `${product.name}, ${category.name} exporter India`;
   injectCatalogueSchemasAndMeta($, {
+    ga4Snippet: mode === 'published' ? buildGa4HeadSnippet(prodGa4Id) : '',
     pageTitle: seo.seoTitle || `${product.name} | ${category.name} Exporter — Vedanta International`,
     metaDescription: seo.metaDescription || product.shortDesc,
     canonicalUrl,
@@ -2011,10 +2037,15 @@ export function renderProductCatalogueDetailPage(db, { categorySlug, productSlug
     ],
   });
 
+  if (mode === 'published') {
+    applyResponsiveImages($, { assetPrefix, pageSlug: 'product-detail' });
+    applyMinifiedAssetLinks($);
+    return minifyHtml($.html());
+  }
   return $.html();
 }
 
-export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://vedantainternational.com', gscCode = '', bingCode = '' } = {}) {
+export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://vedantainternational.com', gscCode = '', bingCode = '', ga4Id = '' } = {}) {
   const cleanBase = String(baseUrl || 'https://vedantainternational.com').replace(/\/$/, '');
   const slug = String(blogData?.slug || '').trim();
   const seo = blogData?.seo || {};
@@ -2053,7 +2084,12 @@ export function syncBlogPostSeoHtml(rawHtml, blogData, { baseUrl = 'https://veda
   if (linkCan.length) linkCan.attr('href', canonicalUrl);
   else $('head').append(`  <link rel="canonical" href="${canonicalUrl}">\n`);
 
-  return $.html();
+  if (ga4Id !== '__skip__') {
+    $('head').append(buildGa4HeadSnippet(ga4Id));
+  }
+  applyResponsiveImages($, { assetPrefix: '/', pageSlug: 'blog-post' });
+  applyMinifiedAssetLinks($);
+  return minifyHtml($.html());
 }
 
 export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPrefix = '/' }) {
@@ -2078,13 +2114,14 @@ export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPref
     : {};
   const gscCode = googleCfg?.gscVerificationCode || globalSeo?.googleSearchConsoleCode || '';
   const bingCode = googleCfg?.bingVerificationCode || '';
+  const blogGa4Id = mode === 'published' ? (googleCfg?.ga4MeasurementId || globalSeo?.googleAnalyticsId || process.env.GA4_MEASUREMENT_ID || '') : '__skip__';
   const baseUrl = (siteSettings.websiteUrl || 'https://vedantainternational.com').replace(/\/$/, '');
 
   const staticBlogFile = path.join(config.referenceSiteDir, 'blog', `${blogData.slug}.html`);
   if (fs.existsSync(staticBlogFile) && blogSlug === row.slug) {
     // Preserve bespoke static layout & TOC for existing blog pages while syncing canonical/robots/meta
     const staticHtml = fs.readFileSync(staticBlogFile, 'utf8');
-    return syncBlogPostSeoHtml(staticHtml, blogData, { baseUrl, gscCode, bingCode });
+    return syncBlogPostSeoHtml(staticHtml, blogData, { baseUrl, gscCode, bingCode, ga4Id: blogGa4Id });
   }
 
   // Render dynamically created blog posts from Admin Panel using reference blog layout
@@ -2154,5 +2191,5 @@ export function renderBlogPostPage(db, { blogSlug, mode = 'published', assetPref
     } catch {}
   });
 
-  return syncBlogPostSeoHtml($.html(), blogData, { baseUrl, gscCode, bingCode });
+  return syncBlogPostSeoHtml($.html(), blogData, { baseUrl, gscCode, bingCode, ga4Id: blogGa4Id });
 }

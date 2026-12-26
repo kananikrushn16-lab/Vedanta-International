@@ -18,6 +18,9 @@ import {
 import { syncAlphabeticalProductOrders } from './utils/catalogRenderer.js';
 import { generateSitemapXml, buildEffectiveRobotsTxt, generateLlmsTxt, exportPublishedIntegrationBundle } from './utils/bundleExporter.js';
 import { ensureInternationalSeoUpgrade } from './utils/internationalSeoHelper.js';
+import { getResponsiveImageManifest } from './utils/perfOptimizer.js';
+import { renderCustom404Page } from './utils/custom404.js';
+import { ensureIncotermsBlogPost } from './utils/incotermsBlogSeed.js';
 
 import authRoutes from './routes/auth.js';
 import dashboardRoutes from './routes/dashboard.js';
@@ -78,6 +81,7 @@ ensureInquirySettings(db);
 ensureFooterMatchesHeaderColor(db);
 ensureContactDetailsUpdated(db);
 ensureSeoAuditOptimizations(db);
+ensureIncotermsBlogPost(db);
 try {
   ensureAdminFromEnv(db);
 } catch (err) {
@@ -344,13 +348,38 @@ app.get(['/', '/:pagePath'], (req, res, next) => {
   }
 });
 
-// Serve public static assets (CSS, JS, optimized images) with proper browser caching while keeping HTML fresh
+// Serve optimized WebP transparently for oversized PNG/JPG assets (including CSS hero backgrounds) when browser accepts image/webp
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || !req.path.startsWith('/assets/images/') || req.path.includes('/optimized/')) return next();
+  if (!/\.(png|jpe?g)$/i.test(req.path)) return next();
+  if (!String(req.headers.accept || '').includes('image/webp')) return next();
+  try {
+    const rel = decodeURIComponent(req.path.replace(/^\//, ''));
+    const entry = getResponsiveImageManifest()[rel];
+    if (entry?.default && entry.default.endsWith('.webp') && entry.default !== rel) {
+      const optFile = path.join(config.referenceSiteDir, entry.default);
+      if (fs.existsSync(optFile)) {
+        res.setHeader('Vary', 'Accept');
+        res.setHeader('Content-Type', 'image/webp');
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
+        return res.sendFile(optFile);
+      }
+    }
+  } catch { /* fallback to original static file */ }
+  next();
+});
+
+// Serve public static assets (CSS, JS, optimized images) with strong browser caching while keeping HTML fresh
 app.use(express.static(config.referenceSiteDir, {
   setHeaders(res, filePath) {
-    if (/\.(css|js|jpg|jpeg|png|webp|svg|woff2?|ico)$/i.test(filePath)) {
+    if (/\.(jpg|jpeg|png|webp|avif|svg|woff2?|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000');
+    } else if (/\.min\.(css|js)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (/\.(css|js)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=604800');
     } else if (/\.html$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'no-cache, max-age=0');
+      res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
     }
   },
 }));
@@ -378,7 +407,8 @@ app.use((req, res, next) => {
       // ignore logging failure
     }
   }
-  res.status(404).send('<h1>404 - Page Not Found</h1>');
+  res.status(404).setHeader('Cache-Control', 'no-cache, max-age=0');
+  res.type('html').send(renderCustom404Page(req.path));
 });
 
 // Global error handler
